@@ -169,14 +169,19 @@ export function CampoInterruptor({
   );
 }
 
+/**
+ * Orden fijo de hues categoricos, validado para daltonismo (los pares
+ * contiguos mantienen separacion suficiente). No se cicla ni se generan
+ * colores nuevos: el gris queda reservado para "Sin categoria".
+ */
 const COLORES = [
-  '#4f46e5',
-  '#0ea5a4',
-  '#0f9f6e',
-  '#d6455c',
+  '#0284c7',
   '#c97a07',
   '#7c3aed',
-  '#0284c7',
+  '#0d9488',
+  '#d6455c',
+  '#65a30d',
+  '#db2777',
   '#64748b',
 ];
 

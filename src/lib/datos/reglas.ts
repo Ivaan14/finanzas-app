@@ -12,17 +12,17 @@ export const CATEGORIAS_BASE: {
   orden: number;
   esSinCategoria?: boolean;
 }[] = [
-  { nombre: 'Supermercado', tipo: 'GASTO', icono: 'ShoppingCart', color: '#0f9f6e', orden: 1 },
-  { nombre: 'Transporte', tipo: 'GASTO', icono: 'Bus', color: '#0284c7', orden: 2 },
+  { nombre: 'Supermercado', tipo: 'GASTO', icono: 'ShoppingCart', color: '#0284c7', orden: 1 },
+  { nombre: 'Transporte', tipo: 'GASTO', icono: 'Bus', color: '#c97a07', orden: 2 },
   { nombre: 'Suscripciones', tipo: 'GASTO', icono: 'Smartphone', color: '#7c3aed', orden: 3 },
-  { nombre: 'Ocio', tipo: 'GASTO', icono: 'Popcorn', color: '#d6455c', orden: 4 },
-  { nombre: 'Vivienda', tipo: 'GASTO', icono: 'Home', color: '#c97a07', orden: 5 },
-  { nombre: 'Suministros', tipo: 'GASTO', icono: 'Lightbulb', color: '#eab308', orden: 6 },
-  { nombre: 'Salud', tipo: 'GASTO', icono: 'HeartPulse', color: '#e11d48', orden: 7 },
-  { nombre: 'Ropa', tipo: 'GASTO', icono: 'Shirt', color: '#8b5cf6', orden: 8 },
-  { nombre: 'Formación', tipo: 'GASTO', icono: 'GraduationCap', color: '#0891b2', orden: 9 },
-  { nombre: 'Nómina', tipo: 'INGRESO', icono: 'HandCoins', color: '#0f9f6e', orden: 10 },
-  { nombre: 'Otros ingresos', tipo: 'INGRESO', icono: 'Gift', color: '#14b8a6', orden: 11 },
+  { nombre: 'Ocio', tipo: 'GASTO', icono: 'Popcorn', color: '#0d9488', orden: 4 },
+  { nombre: 'Vivienda', tipo: 'GASTO', icono: 'Home', color: '#d6455c', orden: 5 },
+  { nombre: 'Suministros', tipo: 'GASTO', icono: 'Lightbulb', color: '#65a30d', orden: 6 },
+  { nombre: 'Salud', tipo: 'GASTO', icono: 'HeartPulse', color: '#db2777', orden: 7 },
+  { nombre: 'Ropa', tipo: 'GASTO', icono: 'Shirt', color: '#0284c7', orden: 8 },
+  { nombre: 'Formación', tipo: 'GASTO', icono: 'GraduationCap', color: '#c97a07', orden: 9 },
+  { nombre: 'Nómina', tipo: 'INGRESO', icono: 'HandCoins', color: '#0d9488', orden: 10 },
+  { nombre: 'Otros ingresos', tipo: 'INGRESO', icono: 'Gift', color: '#65a30d', orden: 11 },
   {
     nombre: 'Sin categoría',
     tipo: 'GASTO',

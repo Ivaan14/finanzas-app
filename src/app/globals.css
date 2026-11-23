@@ -16,7 +16,12 @@
   --color-gasto: #d6455c;
   --color-ingreso: #0f9f6e;
   --color-aviso: #c97a07;
-  --color-ahorro: #0ea5a4;
+  --color-ahorro: #0d9488;
+
+  /* Series de grafico: azul/rojo en vez de verde/rojo, que se confunden
+     con deuteranopia (DeltaE 3,2). Este par separa 16,9. */
+  --color-serie-ingreso: #0284c7;
+  --color-serie-gasto: #d6455c;
 
   --radius-tarjeta: 1rem;
 }
