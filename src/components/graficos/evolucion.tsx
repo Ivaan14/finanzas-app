@@ -25,7 +25,11 @@ const INGRESO = '#0284c7';
 const GASTO = '#d6455c';
 
 function ejeCompacto(valor: number): string {
-  if (Math.abs(valor) >= 1000) return `${Math.round(valor / 1000)}k`;
+  if (Math.abs(valor) >= 1000) {
+    const miles = valor / 1000;
+    const texto = Number.isInteger(miles) ? String(miles) : miles.toFixed(1).replace('.', ',');
+    return `${texto}k`;
+  }
   return String(Math.round(valor));
 }
 

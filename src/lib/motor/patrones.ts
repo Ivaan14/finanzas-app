@@ -126,6 +126,11 @@ export async function detectarSuscripciones(
   const detectadas: SuscripcionDetectada[] = [];
 
   for (const [comercio, lista] of porComercio) {
+    // Un comercio al que vas varias veces al mes (el super, la cafeteria)
+    // no es una suscripcion aunque algunos importes coincidan.
+    const mesesDelComercio = new Set(lista.map((c) => indiceMes(c.fecha))).size;
+    if (lista.length / Math.max(1, mesesDelComercio) > 1.5) continue;
+
     // Agrupa los cobros del comercio por importe parecido.
     const grupos: { referencia: Prisma.Decimal; cobros: typeof lista }[] = [];
 
@@ -150,6 +155,9 @@ export async function detectarSuscripciones(
         if (racha > mejorRacha) mejorRacha = racha;
       }
       if (mejorRacha < 2) continue;
+
+      // Una suscripcion se cobra una vez al mes.
+      if (grupo.cobros.length / meses.length > 1.34) continue;
 
       const total = grupo.cobros.reduce<Prisma.Decimal>((acc, c) => acc.plus(c.importe), CERO);
       const media = aCentimos(total.dividedBy(grupo.cobros.length));
