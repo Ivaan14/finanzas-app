@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  --color-lienzo: #f6f7f9;
+  --color-panel: #ffffff;
+  --color-panel-suave: #f1f3f7;
+  --color-borde: #e3e6ec;
+  --color-texto: #15181f;
+  --color-texto-suave: #697086;
+
+  --color-marca: #4f46e5;
+  --color-marca-suave: #eef0ff;
+  --color-gasto: #d6455c;
+  --color-ingreso: #0f9f6e;
+  --color-aviso: #c97a07;
+  --color-ahorro: #0ea5a4;
+
+  --radius-tarjeta: 1rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-lienzo);
+    color: var(--color-texto);
+    font-family: var(--font-sans);
+    /* Espacio para la navegacion inferior en movil */
+    padding-bottom: env(safe-area-inset-bottom);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Tipografia tabular para que los importes no bailen */
+  .cifras {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+
+  button,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-marca);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tarjeta {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-tarjeta);
+}
