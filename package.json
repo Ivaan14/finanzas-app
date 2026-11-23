@@ -3,16 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
     "build": "prisma generate && prisma migrate deploy && next build",
-    "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit",
-    "seed": "tsx prisma/seed.ts",
-    "db:push": "prisma db push",
+    "build:local": "prisma generate && next build",
+    "casa": "node scripts/casa.mjs",
     "db:deploy": "prisma migrate deploy",
+    "db:down": "docker compose down",
+    "db:push": "prisma db push",
+    "db:up": "docker compose up -d",
+    "dev": "next dev",
+    "lint": "next lint",
     "secretos": "node scripts/secretos.mjs",
-    "build:local": "prisma generate && next build"
+    "seed": "tsx prisma/seed.ts",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

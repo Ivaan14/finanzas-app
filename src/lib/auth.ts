@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { timingSafeEqual, createHash } from 'node:crypto';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { entorno, secretoSesion } from '@/lib/entorno';
@@ -84,12 +84,24 @@ export async function limpiarIntentosAntiguos(): Promise<void> {
   });
 }
 
+/**
+ * Marca Secure solo cuando la peticion llega por HTTPS. Si se atara a
+ * NODE_ENV, la cookie no viajaria al usar la app en la red de casa por
+ * http://192.168.x.x y el login se quedaria en bucle.
+ */
+async function porHttps(): Promise<boolean> {
+  const cabeceras = await headers();
+  const protocolo = cabeceras.get('x-forwarded-proto');
+  if (protocolo) return protocolo.split(',')[0]?.trim() === 'https';
+  return false;
+}
+
 export async function crearSesion(): Promise<void> {
   const token = await firmarSesion(secretoSesion());
   const almacen = await cookies();
   almacen.set(COOKIE_SESION, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: await porHttps(),
     sameSite: 'lax',
     path: '/',
     maxAge: DURACION_SESION_SEG,

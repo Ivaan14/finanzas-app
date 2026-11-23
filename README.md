@@ -4,6 +4,9 @@ App web de finanzas personales, **mobile-first** y **de un solo usuario**. Regis
 gastos automáticamente desde el iPhone (Apple Pay + Atajos), los categoriza solo y
 calcula cuánto puedes gastar hoy sin romper el mes.
 
+Funciona **en tu propia casa**: la app corre en tu ordenador y el iPhone entra por
+Wi-Fi. No hace falta subirla a ningún sitio.
+
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-black) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue) ![Prisma 6](https://img.shields.io/badge/Prisma-6-2D3748)
 
 ## Qué hace
@@ -35,38 +38,88 @@ anclados a `Europe/Madrid`.
 
 ---
 
-## Puesta en marcha en local
+## Ponerla en marcha en casa
+
+La app vive en tu ordenador y el iPhone entra por Wi-Fi. Nada sale de tu red.
+
+### 1. Base de datos (1 min)
+
+Necesitas [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado.
+
+```bash
+npm run db:up        # levanta PostgreSQL 16 en el puerto 5432
+```
+
+Los datos se quedan en un volumen de Docker: apagar el ordenador no los borra.
+
+### 2. Configuración (2 min)
 
 ```bash
 npm install
-cp .env.example .env     # rellena las variables
-npx prisma migrate deploy
-npm run seed             # opcional: 3 meses de datos de prueba
-npm run dev
+cp .env.example .env
+npm run secretos     # genera las claves y las imprime
 ```
 
-Abre `http://localhost:3000` y entra con tu `APP_PASSWORD`.
+Pega en el `.env` los tres valores que te imprime. Las dos `*_URL` ya vienen puestas
+para la base de datos de Docker: no las toques.
+
+### 3. Crear las tablas y arrancar
+
+```bash
+npm run db:deploy    # crea las tablas
+npm run build:local
+npm run casa
+```
+
+`npm run casa` te imprime dos direcciones:
+
+```
+  En este ordenador:  http://localhost:3000
+  En el iPhone:       http://192.168.1.42:3000
+```
+
+Abre la segunda en el iPhone (mismo Wi-Fi) y entra con tu contraseña. Desde Safari,
+**Compartir → Añadir a pantalla de inicio** y te queda como una app.
+
+### Lo que hay que saber
+
+| | |
+|---|---|
+| **El ordenador tiene que estar encendido** | Si está apagado o dormido, el iPhone no ve nada |
+| **Mismo Wi-Fi** | Con datos móviles, fuera de casa, no entra |
+| **El webhook solo funciona en casa** | Un pago en el súper con el móvil en 4G no se registra: ese gasto lo metes a mano |
+| **La IP puede cambiar** | Si tu router reparte IPs dinámicas, reserva una fija para el ordenador o mira la que te diga `npm run casa` |
+
+> Si quieres que el webhook funcione también fuera de casa sin publicar nada en
+> internet, mira [Tailscale](https://tailscale.com): monta una red privada entre tus
+> dispositivos. Instalas la app en el ordenador y en el iPhone, y usas la dirección
+> que te dé Tailscale en vez de la IP del Wi-Fi. Sigue haciendo falta el ordenador
+> encendido.
 
 ### Scripts
 
 | Comando | Qué hace |
 |---|---|
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Aplica migraciones, genera el cliente de Prisma y compila (es el de Vercel) |
-| `npm run build:local` | Igual, pero sin tocar la base de datos |
+| `npm run casa` | Arranca la app accesible desde el móvil y te dice la dirección |
+| `npm run dev` | Servidor de desarrollo (solo este ordenador) |
+| `npm run db:up` / `db:down` | Levanta / para PostgreSQL en Docker |
+| `npm run db:deploy` | Crea o actualiza las tablas |
 | `npm run secretos` | Genera `APP_PASSWORD`, `SESSION_SECRET` y `WEBHOOK_SECRET` |
-| `npm run seed` | Carga datos de prueba (marcados `esDemo`) |
-| `npm run db:deploy` | Aplica las migraciones |
-| `npm run typecheck` | Comprueba tipos sin compilar |
+| `npm run seed` | Carga 3 meses de datos de prueba (marcados `esDemo`) |
+| `npm run build:local` | Compila sin tocar la base de datos |
+| `npm run typecheck` | Comprueba tipos |
 
 ---
 
-## Desplegar en Vercel
+<details>
+<summary><strong>Si algún día quieres desplegarla en internet (opcional)</strong></summary>
+
+### Desplegar en Vercel
 
 Son tres pasos. Las tablas se crean solas: el `build` de Vercel ejecuta
 `prisma migrate deploy` antes de compilar.
 
-### 1. La base de datos (5 min)
+#### 1. La base de datos (5 min)
 
 **Neon** (plan gratis de sobra para esto):
 
@@ -85,7 +138,7 @@ Son tres pasos. Las tablas se crean solas: el `build` de Vercel ejecuta
 4. `DIRECT_URL`: puerto **5432**, sin parámetros extra.
 </details>
 
-### 2. Los secretos (1 min)
+#### 2. Los secretos (1 min)
 
 ```bash
 npm run secretos
@@ -94,7 +147,7 @@ npm run secretos
 Te imprime las tres variables listas para pegar. Guarda la `APP_PASSWORD`:
 es tu única llave de entrada.
 
-### 3. Vercel (5 min)
+#### 3. Vercel (5 min)
 
 1. [vercel.com/new](https://vercel.com/new) → importa `finanzas-app`.
 2. En **Environment Variables** pega las cinco: `DATABASE_URL`, `DIRECT_URL`,
@@ -103,7 +156,7 @@ es tu única llave de entrada.
 
 Al terminar, entra con tu contraseña. Ya está funcionando.
 
-### Primeros pasos dentro de la app
+#### Primeros pasos dentro de la app
 
 1. **Cuentas** → crea las tuyas con el saldo de hoy y el **alias de la tarjeta**
    (p. ej. `Visa ••1234`): es lo que usa el webhook para saber de qué cuenta sale el pago.
@@ -113,6 +166,8 @@ Al terminar, entra con tu contraseña. Ya está funcionando.
 
 > No ejecutes `npm run seed` contra la base de producción: son datos inventados y te
 > ensucian las estadísticas desde el primer día.
+
+</details>
 
 ---
 
@@ -134,7 +189,8 @@ Apple Pay no envía webhooks: la llamada la hace una automatización de Atajos.
 2. Disparador: **Cartera → Al pagar con Cartera**. Elige las tarjetas.
 3. Marca **Ejecutar inmediatamente** (sin preguntar).
 4. Acción: **Obtener contenido de URL**.
-   - URL: `https://TU-APP.vercel.app/api/webhooks/apple-pay`
+   - URL: la que te imprime `npm run casa`, p. ej. `http://192.168.1.42:3000/api/webhooks/apple-pay`
+     (o `https://TU-APP.vercel.app/api/webhooks/apple-pay` si la despliegas)
    - Método: **POST**
    - Cabeceras: `Authorization` = `Bearer TU_WEBHOOK_SECRET`
    - Cuerpo de la petición: **JSON**
@@ -178,10 +234,10 @@ Content-Type: application/json
 | `401` | Falta el token o no es correcto |
 | `409` | No hay ninguna cuenta activa a la que asignar el pago |
 
-Prueba rápida:
+Prueba rápida (cambia la dirección por la tuya):
 
 ```bash
-curl -X POST https://TU-APP.vercel.app/api/webhooks/apple-pay \
+curl -X POST http://192.168.1.42:3000/api/webhooks/apple-pay \
   -H "Authorization: Bearer TU_WEBHOOK_SECRET" \
   -H "Content-Type: application/json" \
   -d '{"merchant":"Mercadona","amount":"3,40 €","card":"Visa ••1234"}'
@@ -192,13 +248,17 @@ curl -X POST https://TU-APP.vercel.app/api/webhooks/apple-pay \
 ## Seguridad
 
 - Acceso con contraseña única comparada con `crypto.timingSafeEqual`.
-- Sesión en cookie **HTTP-only, Secure, SameSite=Lax**, firmada con HMAC-SHA256 (30 días).
+- Sesión en cookie **HTTP-only, SameSite=Lax**, firmada con HMAC-SHA256 (30 días).
+  Lleva `Secure` cuando la conexión es HTTPS; en la red de casa, por HTTP, no puede.
 - Middleware que protege **todas** las rutas salvo `/login` y `/api/webhooks/*`.
 - **5 intentos fallidos por IP cada 15 minutos**; al acertar se limpia el historial.
 - Webhook autenticado con Bearer, también en tiempo constante.
 - La app no se indexa (`robots: noindex`).
 
-> Cambia `APP_PASSWORD`, `SESSION_SECRET` y `WEBHOOK_SECRET` antes de desplegar.
+> En casa el tráfico va por HTTP dentro de tu Wi-Fi: quien esté en tu red podría leerlo.
+> Para una red doméstica con contraseña es asumible; en un Wi-Fi compartido, no.
+>
+> Cambia `APP_PASSWORD`, `SESSION_SECRET` y `WEBHOOK_SECRET` antes de nada.
 > Si filtras el `WEBHOOK_SECRET`, cualquiera puede crearte movimientos: rótalo en
 > Vercel y actualiza el Atajo.
 
