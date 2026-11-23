@@ -16,6 +16,7 @@ calcula cuánto puedes gastar hoy sin romper el mes.
 - **Alertas de ritmo**: avisa si consumes el presupuesto más rápido que el mes.
 - **Gastos hormiga y suscripciones** con el impacto anualizado.
 - **Importación de CSV** del banco con mapeo de columnas y detección de duplicados.
+- **Instalable en el iPhone** (PWA): se abre a pantalla completa, sin barra del navegador.
 
 Todo en euros con formato español (`1.250,50 €`), fechas `DD/MM/YYYY` y cálculos
 anclados a `Europe/Madrid`.
@@ -51,7 +52,9 @@ Abre `http://localhost:3000` y entra con tu `APP_PASSWORD`.
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Genera el cliente de Prisma y compila |
+| `npm run build` | Aplica migraciones, genera el cliente de Prisma y compila (es el de Vercel) |
+| `npm run build:local` | Igual, pero sin tocar la base de datos |
+| `npm run secretos` | Genera `APP_PASSWORD`, `SESSION_SECRET` y `WEBHOOK_SECRET` |
 | `npm run seed` | Carga datos de prueba (marcados `esDemo`) |
 | `npm run db:deploy` | Aplica las migraciones |
 | `npm run typecheck` | Comprueba tipos sin compilar |
@@ -60,57 +63,66 @@ Abre `http://localhost:3000` y entra con tu `APP_PASSWORD`.
 
 ## Desplegar en Vercel
 
-### 1. Crear la base de datos
+Son tres pasos. Las tablas se crean solas: el `build` de Vercel ejecuta
+`prisma migrate deploy` antes de compilar.
 
-**Neon** (recomendado, tiene plan gratis):
+### 1. La base de datos (5 min)
 
-1. Entra en [neon.tech](https://neon.tech) y crea un proyecto.
+**Neon** (plan gratis de sobra para esto):
+
+1. Entra en [neon.tech](https://neon.tech) y crea un proyecto llamado `finanzas`.
 2. En *Connection string* copia dos URLs:
    - la del **pooler** (el host lleva `-pooler`) → `DATABASE_URL`
-   - la **directa** (sin `-pooler`) → `DIRECT_URL`
-3. Añade `?sslmode=require` al final de las dos.
+   - la **directa** (el mismo host sin `-pooler`) → `DIRECT_URL`
+3. Comprueba que las dos acaban en `?sslmode=require`.
 
-**Supabase**, si lo prefieres:
+<details>
+<summary>Si prefieres Supabase</summary>
 
 1. Crea el proyecto en [supabase.com](https://supabase.com).
 2. *Project Settings → Database → Connection string → URI*.
 3. `DATABASE_URL`: puerto **6543** con `?pgbouncer=true`.
 4. `DIRECT_URL`: puerto **5432**, sin parámetros extra.
+</details>
 
-### 2. Generar los secretos
-
-```bash
-openssl rand -base64 32   # SESSION_SECRET
-openssl rand -hex 24      # WEBHOOK_SECRET
-```
-
-### 3. Subir el proyecto
+### 2. Los secretos (1 min)
 
 ```bash
-git push                                  # a tu repositorio
+npm run secretos
 ```
 
-En Vercel: *Add New → Project*, importa el repositorio y en **Environment Variables**
-añade las cinco del `.env.example` (`DATABASE_URL`, `DIRECT_URL`, `APP_PASSWORD`,
-`SESSION_SECRET`, `WEBHOOK_SECRET`). Despliega.
+Te imprime las tres variables listas para pegar. Guarda la `APP_PASSWORD`:
+es tu única llave de entrada.
 
-### 4. Crear las tablas
+### 3. Vercel (5 min)
 
-Desde tu máquina, con el `.env` apuntando a la base de datos de producción:
+1. [vercel.com/new](https://vercel.com/new) → importa `finanzas-app`.
+2. En **Environment Variables** pega las cinco: `DATABASE_URL`, `DIRECT_URL`,
+   `APP_PASSWORD`, `SESSION_SECRET`, `WEBHOOK_SECRET`.
+3. **Deploy**.
 
-```bash
-npx prisma migrate deploy
-```
+Al terminar, entra con tu contraseña. Ya está funcionando.
 
-> El `build` de Vercel ejecuta `prisma generate`, no las migraciones: así un
-> despliegue nunca toca el esquema por su cuenta.
+### Primeros pasos dentro de la app
 
-### 5. Primeros pasos en la app
+1. **Cuentas** → crea las tuyas con el saldo de hoy y el **alias de la tarjeta**
+   (p. ej. `Visa ••1234`): es lo que usa el webhook para saber de qué cuenta sale el pago.
+2. **Ajustes → Reglas** → *Reglas por defecto*.
+3. **Ajustes → Presupuestos** → pon tus límites y el objetivo de ahorro del mes.
+4. **Ajustes → Comportamiento** → activa el redondeo si lo quieres.
 
-1. Entra con tu `APP_PASSWORD`.
-2. Crea tus cuentas en **Cuentas** y pon el **alias de la tarjeta** (p. ej. `Visa ••1234`).
-3. En **Ajustes → Reglas** pulsa *Reglas por defecto*.
-4. Define presupuestos y objetivo de ahorro en **Ajustes → Presupuestos**.
+> No ejecutes `npm run seed` contra la base de producción: son datos inventados y te
+> ensucian las estadísticas desde el primer día.
+
+---
+
+## Instalarla en el iPhone
+
+1. Abre la app en **Safari** (tiene que ser Safari).
+2. Botón **Compartir** → **Añadir a pantalla de inicio** → **Añadir**.
+
+Queda como una app más, a pantalla completa. La sesión dura 30 días. Los mismos pasos
+están dentro de **Ajustes**.
 
 ---
 

@@ -32,7 +32,8 @@ export async function middleware(peticion: NextRequest) {
 
 export const config = {
   matcher: [
-    // Todo salvo estaticos de Next, favicon, manifest e iconos.
-    '/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icono).*)',
+    // Todo salvo los estaticos de Next y los ficheros de /public
+    // (iconos, manifiesto, favicon): esos los pide el navegador sin cookie.
+    '/((?!_next/static|_next/image|.*\\.(?:png|svg|ico|webmanifest|txt|xml|webp|jpg|jpeg)$).*)',
   ],
 };

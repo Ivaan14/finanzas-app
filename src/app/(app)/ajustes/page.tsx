@@ -18,6 +18,7 @@ import { prisma } from '@/lib/prisma';
 import { borrarDatosDemo, guardarAjustes, simularPagoApplePay } from './acciones';
 import { FormularioAjustes, PanelWebhook, ZonaPeligro } from './cliente';
 import { GuiaAtajo } from './guia-atajo';
+import { GuiaInstalar } from './guia-instalar';
 
 export const metadata = { title: 'Ajustes · Finanzas' };
 export const dynamic = 'force-dynamic';
@@ -108,6 +109,10 @@ export default async function PaginaAjustes() {
 
         <section>
           <GuiaAtajo />
+        </section>
+
+        <section>
+          <GuiaInstalar />
         </section>
 
         <section>
