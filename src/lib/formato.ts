@@ -1,11 +1,14 @@
 import type { Prisma } from '@prisma/client';
 import { enMadrid, ZONA } from '@/lib/fechas';
 
+// useGrouping 'always': es-ES no agrupa de 4 cifras por defecto y queremos
+// ver "1.250,50 €", no "1250,50 €".
 const EUROS = new Intl.NumberFormat('es-ES', {
   style: 'currency',
   currency: 'EUR',
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
+  useGrouping: 'always',
 });
 
 const EUROS_SIN_DECIMALES = new Intl.NumberFormat('es-ES', {
@@ -13,6 +16,7 @@ const EUROS_SIN_DECIMALES = new Intl.NumberFormat('es-ES', {
   currency: 'EUR',
   minimumFractionDigits: 0,
   maximumFractionDigits: 0,
+  useGrouping: 'always',
 });
 
 const PORCENTAJE = new Intl.NumberFormat('es-ES', {

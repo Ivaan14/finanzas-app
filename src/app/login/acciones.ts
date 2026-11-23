@@ -26,7 +26,7 @@ export async function entrar(
 ): Promise<EstadoLogin> {
   const analisis = esquema.safeParse({
     contrasena: datos.get('contrasena'),
-    volver: datos.get('volver'),
+    volver: datos.get('volver') ?? undefined,
   });
 
   if (!analisis.success) {
