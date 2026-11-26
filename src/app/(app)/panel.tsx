@@ -1,0 +1,277 @@
+import { AlertTriangle, Bug, CalendarDays, Repeat, TrendingUp } from 'lucide-react';
+import Link from 'next/link';
+
+import { BarraProgreso } from '@/components/barra-progreso';
+import { GraficoCategorias } from '@/components/graficos/categorias';
+import { GraficoEvolucion } from '@/components/graficos/evolucion';
+import { IconoCategoria } from '@/components/icono-categoria';
+import { Kpi } from '@/components/kpi';
+import { TituloSeccion } from '@/components/ui/tarjeta';
+import type { DatosPanel } from '@/lib/datos/panel';
+import { capitalizar, euros, fecha as formatearFecha, mesLargo, porcentaje, porcentajeDesdePuntos } from '@/lib/formato';
+import { anioMes } from '@/lib/fechas';
+
+export function Panel({ datos }: { datos: DatosPanel }) {
+  const { anio, mes } = anioMes();
+  const { gastoDiario, presupuestos } = datos;
+
+  return (
+    <div className="flex flex-col gap-5 px-4 py-4">
+      {/* Gasto diario seguro: el numero que de verdad usa el dia a dia */}
+      <section>
+        <div
+          className={`tarjeta p-4 ${gastoDiario.enNumerosRojos ? 'border-amber-300 bg-amber-50' : 'bg-[var(--color-marca)] text-white'}`}
+        >
+          <p
+            className={`flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide ${gastoDiario.enNumerosRojos ? 'text-amber-800' : 'text-indigo-200'}`}
+          >
+            <CalendarDays className="h-3.5 w-3.5" aria-hidden />
+            Gasto diario seguro
+          </p>
+          <p
+            className={`cifras mt-1 text-[32px] font-bold leading-none ${gastoDiario.enNumerosRojos ? 'text-amber-900' : ''}`}
+          >
+            {euros(gastoDiario.importeDiario)}
+          </p>
+          <p
+            className={`mt-1.5 text-xs ${gastoDiario.enNumerosRojos ? 'text-amber-800' : 'text-indigo-200'}`}
+          >
+            {gastoDiario.enNumerosRojos
+              ? `Cuidado: te faltan ${euros(gastoDiario.disponible.abs())} para cubrir lo que queda del mes.`
+              : `${gastoDiario.diasRestantes} día${gastoDiario.diasRestantes === 1 ? '' : 's'} hasta fin de mes · ${euros(gastoDiario.disponible)} disponibles`}
+          </p>
+
+          {gastoDiario.recurrentesPendientes.greaterThan(0) ||
+          gastoDiario.ahorroPendiente.greaterThan(0) ? (
+            <p
+              className={`mt-2 border-t pt-2 text-[11px] ${gastoDiario.enNumerosRojos ? 'border-amber-200 text-amber-800' : 'border-white/20 text-indigo-200'}`}
+            >
+              Ya reservado: {euros(gastoDiario.recurrentesPendientes)} de recibos pendientes
+              {gastoDiario.ahorroPendiente.greaterThan(0)
+                ? ` y ${euros(gastoDiario.ahorroPendiente)} de ahorro`
+                : ''}
+              .
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      {/* KPIs del mes */}
+      <section>
+        <TituloSeccion>{capitalizar(mesLargo(anio, mes))}</TituloSeccion>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Kpi etiqueta="Balance total" valor={euros(datos.balance)} detalle="Todas las cuentas" />
+          <Kpi
+            etiqueta="Tasa de ahorro"
+            valor={datos.tasaAhorro === null ? '—' : porcentaje(datos.tasaAhorro)}
+            detalle={datos.tasaAhorro === null ? 'Sin ingresos este mes' : 'De lo que entra'}
+            acento={
+              datos.tasaAhorro !== null && datos.tasaAhorro < 0
+                ? 'gasto'
+                : datos.tasaAhorro !== null && datos.tasaAhorro >= 0.2
+                  ? 'ahorro'
+                  : undefined
+            }
+          />
+          <Kpi etiqueta="Ingresos" valor={euros(datos.ingresos)} acento="ingreso" />
+          <Kpi etiqueta="Gastos" valor={euros(datos.gastos)} acento="gasto" />
+        </div>
+      </section>
+
+      {/* Alertas de ritmo */}
+      {presupuestos.alertas.length > 0 ? (
+        <section>
+          <TituloSeccion>Vas rápido</TituloSeccion>
+          <ul className="flex flex-col gap-2">
+            {presupuestos.alertas.map((alerta) => (
+              <li
+                key={alerta.categoriaId}
+                className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5"
+              >
+                <div className="mb-1.5 flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--color-aviso)]" aria-hidden />
+                  <span className="flex-1 text-sm font-semibold text-amber-900">
+                    {alerta.categoria}
+                  </span>
+                  <span className="cifras text-sm font-semibold text-amber-900">
+                    {euros(alerta.gastado)} / {euros(alerta.presupuesto)}
+                  </span>
+                </div>
+                <BarraProgreso
+                  valor={alerta.porcentajeGastado / 100}
+                  color={alerta.excedido ? 'var(--color-gasto)' : 'var(--color-aviso)'}
+                  alto="h-2"
+                  etiqueta={`Presupuesto de ${alerta.categoria}`}
+                />
+                <p className="mt-1.5 text-[11px] text-amber-800">
+                  {porcentajeDesdePuntos(alerta.porcentajeGastado)} consumido con solo{' '}
+                  {porcentajeDesdePuntos(alerta.porcentajeMes)} de mes transcurrido.
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Evolucion 6 meses */}
+      <section>
+        <TituloSeccion>Últimos 6 meses</TituloSeccion>
+        <div className="tarjeta p-4">
+          <GraficoEvolucion datos={datos.evolucion} />
+        </div>
+      </section>
+
+      {/* Desglose por categoria */}
+      <section>
+        <TituloSeccion
+          accion={
+            <Link href="/movimientos" className="text-[13px] font-medium text-[var(--color-marca)]">
+              Ver todo
+            </Link>
+          }
+        >
+          Gasto por categoría
+        </TituloSeccion>
+
+        {datos.categorias.length === 0 ? (
+          <p className="tarjeta px-4 py-6 text-center text-sm text-[var(--color-texto-suave)]">
+            Sin gastos este mes.
+          </p>
+        ) : (
+          <div className="tarjeta p-4">
+            <GraficoCategorias datos={datos.categorias} />
+
+            {/* La lista es la codificacion secundaria: nombre + importe, nunca solo color */}
+            <ul className="mt-3 flex flex-col gap-2.5">
+              {datos.categorias.slice(0, 6).map((categoria) => {
+                const fraccion = datos.totalCategorias.isZero()
+                  ? 0
+                  : categoria.total / datos.totalCategorias.toNumber();
+                return (
+                  <li key={categoria.nombre} className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"
+                      style={{ backgroundColor: categoria.color }}
+                    >
+                      <IconoCategoria nombre={categoria.icono} className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium">
+                        {categoria.nombre}
+                      </span>
+                      <BarraProgreso valor={fraccion} color={categoria.color} alto="h-1.5" />
+                    </span>
+                    <span className="cifras shrink-0 text-right">
+                      <span className="block text-[13px] font-semibold">
+                        {euros(categoria.total)}
+                      </span>
+                      <span className="block text-[11px] text-[var(--color-texto-suave)]">
+                        {porcentaje(fraccion)}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      {/* Gastos hormiga */}
+      {datos.hormiga.length > 0 ? (
+        <section>
+          <TituloSeccion>Gastos hormiga</TituloSeccion>
+          <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
+            {datos.hormiga.slice(0, 5).map((gasto) => (
+              <li key={gasto.comercio} className="flex items-center gap-3 px-3.5 py-3">
+                <span
+                  aria-hidden
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-[var(--color-aviso)]"
+                >
+                  <Bug className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium">{gasto.comercio}</span>
+                  <span className="block text-xs text-[var(--color-texto-suave)]">
+                    {gasto.veces} veces en 30 días · {euros(gasto.media)} de media
+                  </span>
+                </span>
+                <span className="cifras shrink-0 text-right">
+                  <span className="block text-[13px] font-semibold text-[var(--color-aviso)]">
+                    {euros(gasto.impactoAnual)}
+                  </span>
+                  <span className="block text-[11px] text-[var(--color-texto-suave)]">al año</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Suscripciones */}
+      {datos.suscripciones.length > 0 ? (
+        <section>
+          <TituloSeccion>Suscripciones detectadas</TituloSeccion>
+          <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
+            {datos.suscripciones.slice(0, 6).map((suscripcion) => (
+              <li
+                key={`${suscripcion.comercio}-${suscripcion.importe.toString()}`}
+                className="flex items-center gap-3 px-3.5 py-3"
+              >
+                <span
+                  aria-hidden
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-marca-suave)] text-[var(--color-marca)]"
+                >
+                  <Repeat className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium">
+                    {suscripcion.comercio}
+                  </span>
+                  <span className="block text-xs text-[var(--color-texto-suave)]">
+                    {suscripcion.mesesSeguidos} meses seguidos · último el{' '}
+                    {formatearFecha(suscripcion.ultimoCobro)}
+                  </span>
+                </span>
+                <span className="cifras shrink-0 text-right">
+                  <span className="block text-[13px] font-semibold">
+                    {euros(suscripcion.importe)}
+                  </span>
+                  <span className="block text-[11px] text-[var(--color-texto-suave)]">
+                    {euros(suscripcion.impactoAnual)}/año
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Presupuestos con holgura */}
+      {presupuestos.todos.length > 0 && presupuestos.alertas.length === 0 ? (
+        <section>
+          <TituloSeccion
+            accion={
+              <Link
+                href="/ajustes/presupuestos"
+                className="text-[13px] font-medium text-[var(--color-marca)]"
+              >
+                Editar
+              </Link>
+            }
+          >
+            Presupuestos
+          </TituloSeccion>
+          <div className="tarjeta flex items-center gap-3 p-4">
+            <TrendingUp className="h-5 w-5 shrink-0 text-[var(--color-ingreso)]" aria-hidden />
+            <p className="text-sm">
+              Todo dentro de lo previsto: {euros(presupuestos.totalGastado)} de{' '}
+              {euros(presupuestos.totalPresupuestado)}.
+            </p>
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}
