@@ -246,3 +246,17 @@ export function categorizarPorReglas(
 }
 
 export { fraccion };
+
+/** Cuenta a la que se cargan los pagos del Atajo del iPhone. */
+export function cuentaDePagos(base: BaseDatos): Cuenta | undefined {
+  const elegida = base.ajustes.cuentaPagosId
+    ? base.cuentas.find((cuenta) => cuenta.id === base.ajustes.cuentaPagosId && cuenta.activa)
+    : undefined;
+  if (elegida) return elegida;
+
+  // Sin elegir: la primera cuenta corriente o de tarjeta que haya.
+  const activas = base.cuentas.filter((cuenta) => cuenta.activa).sort((a, b) => a.orden - b.orden);
+  return (
+    activas.find((cuenta) => cuenta.tipo === 'CORRIENTE' || cuenta.tipo === 'TARJETA') ?? activas[0]
+  );
+}

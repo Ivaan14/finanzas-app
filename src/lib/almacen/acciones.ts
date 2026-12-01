@@ -173,7 +173,7 @@ export function registrarGastoRapido(datos: {
   importe: number;
   cuentaId: string;
   fecha?: Date;
-}): { movimientoId: string; categoria: string | null; redondeo: number } {
+}): { movimientoId: string; categoriaId: string | null; redondeo: number } {
   const base = instantanea();
   const coincidencia = categorizarPorReglas(base, datos.comercio);
   const sinCategoria = base.categorias.find((categoria) => categoria.esSinCategoria);
@@ -229,7 +229,7 @@ export function registrarGastoRapido(datos: {
 
   return {
     movimientoId: gasto.id,
-    categoria: coincidencia?.nombre ?? sinCategoria?.nombre ?? null,
+    categoriaId: gasto.categoriaId,
     redondeo: vuelta,
   };
 }
