@@ -54,7 +54,7 @@ export function AccesosRapidos({ accesos }: { accesos: AccesoRapido[] }) {
                 className={cx(
                   'tarjeta flex w-full items-center gap-2.5 p-3 text-left transition-colors',
                   apuntado
-                    ? 'border-[var(--color-ingreso)] bg-emerald-50'
+                    ? 'border-[var(--color-ingreso)] bg-[var(--color-exito-fondo)]'
                     : 'hover:bg-[var(--color-panel-suave)] active:bg-[var(--color-panel-suave)]',
                 )}
               >
@@ -80,7 +80,7 @@ export function AccesosRapidos({ accesos }: { accesos: AccesoRapido[] }) {
       </ul>
 
       {error ? (
-        <p role="alert" className="mt-2 rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
+        <p role="alert" className="mt-2 rounded-xl bg-[var(--color-error-fondo)] px-3.5 py-2.5 text-sm text-[var(--color-error-texto)]">
           {error}
         </p>
       ) : null}

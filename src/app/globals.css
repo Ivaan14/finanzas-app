@@ -2,33 +2,129 @@
 
 @theme {
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    var(--fuente-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  --color-lienzo: #f6f7f9;
+  /* Superficies y texto: se redefinen en oscuro más abajo */
+  --color-lienzo: #f4f5f8;
   --color-panel: #ffffff;
-  --color-panel-suave: #f1f3f7;
-  --color-borde: #e3e6ec;
-  --color-texto: #15181f;
-  --color-texto-suave: #697086;
+  --color-panel-suave: #eff1f5;
+  --color-borde: #e2e5ec;
+  --color-borde-fuerte: #cdd2dd;
+  --color-texto: #14161c;
+  --color-texto-suave: #666e82;
 
   --color-marca: #4f46e5;
+  --color-marca-fuerte: #4338ca;
   --color-marca-suave: #eef0ff;
+
   --color-gasto: #d6455c;
   --color-ingreso: #0f9f6e;
   --color-aviso: #c97a07;
   --color-ahorro: #0d9488;
 
-  /* Series de grafico: azul/rojo en vez de verde/rojo, que se confunden
-     con deuteranopia (DeltaE 3,2). Este par separa 16,9. */
+  /* Series de gráfico: azul/rojo, no verde/rojo, que se confunden con
+     deuteranopia (ΔE 3,2). Este par separa 16,9 y pasa en claro y oscuro. */
   --color-serie-ingreso: #0284c7;
   --color-serie-gasto: #d6455c;
 
-  --radius-tarjeta: 1rem;
+  /* Estados: fondo suave y texto legible sobre él */
+  --color-error-fondo: #fef1f2;
+  --color-error-borde: #fbcdd4;
+  --color-error-texto: #9f1239;
+  --color-exito-fondo: #ecfdf5;
+  --color-exito-texto: #065f46;
+  --color-aviso-fondo: #fffbeb;
+  --color-aviso-borde: #fde68a;
+  --color-aviso-texto: #8a5a02;
+
+  --radius-tarjeta: 1.125rem;
+
+  --sombra-tarjeta: 0 1px 2px rgba(20, 22, 28, 0.04), 0 1px 3px rgba(20, 22, 28, 0.03);
+  --sombra-elevada: 0 4px 16px rgba(20, 22, 28, 0.08), 0 1px 3px rgba(20, 22, 28, 0.04);
+  --sombra-marca: 0 6px 20px rgba(79, 70, 229, 0.28);
+}
+
+/* El modo oscuro no es el claro invertido: sus propios tonos, elegidos
+   sobre el fondo oscuro y con el mismo contraste de texto. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) {
+    --color-lienzo: #0f1116;
+    --color-panel: #181b22;
+    --color-panel-suave: #22262f;
+    --color-borde: #2b303b;
+    --color-borde-fuerte: #3a4151;
+    --color-texto: #eceef3;
+    --color-texto-suave: #9aa2b4;
+
+    --color-marca: #6d64f0;
+    --color-marca-fuerte: #837bf5;
+    --color-marca-suave: #22234a;
+
+    --color-gasto: #f1788a;
+    --color-ingreso: #34c795;
+    --color-aviso: #e8a33d;
+    --color-ahorro: #2cb8a9;
+
+    --color-error-fondo: #2a1620;
+    --color-error-borde: #5c2436;
+    --color-error-texto: #ffb3c0;
+    --color-exito-fondo: #10291f;
+    --color-exito-texto: #86e5bd;
+    --color-aviso-fondo: #2a2113;
+    --color-aviso-borde: #5a4418;
+    --color-aviso-texto: #f0c884;
+
+    --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --sombra-elevada: 0 6px 20px rgba(0, 0, 0, 0.55);
+    --sombra-marca: 0 6px 20px rgba(60, 54, 160, 0.45);
+  }
+}
+
+:root[data-tema='oscuro'] {
+  --color-lienzo: #0f1116;
+  --color-panel: #181b22;
+  --color-panel-suave: #22262f;
+  --color-borde: #2b303b;
+  --color-borde-fuerte: #3a4151;
+  --color-texto: #eceef3;
+  --color-texto-suave: #9aa2b4;
+
+  --color-marca: #6d64f0;
+  --color-marca-fuerte: #837bf5;
+  --color-marca-suave: #22234a;
+
+  --color-gasto: #f1788a;
+  --color-ingreso: #34c795;
+  --color-aviso: #e8a33d;
+  --color-ahorro: #2cb8a9;
+
+  --color-error-fondo: #2a1620;
+  --color-error-borde: #5c2436;
+  --color-error-texto: #ffb3c0;
+  --color-exito-fondo: #10291f;
+  --color-exito-texto: #86e5bd;
+  --color-aviso-fondo: #2a2113;
+  --color-aviso-borde: #5a4418;
+  --color-aviso-texto: #f0c884;
+
+  --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --sombra-elevada: 0 6px 20px rgba(0, 0, 0, 0.55);
+  --sombra-marca: 0 6px 20px rgba(60, 54, 160, 0.45);
 }
 
 @layer base {
   :root {
     color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-tema='claro']) {
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-tema='oscuro'] {
+    color-scheme: dark;
   }
 
   html {
@@ -39,15 +135,22 @@
     background-color: var(--color-lienzo);
     color: var(--color-texto);
     font-family: var(--font-sans);
-    /* Espacio para la navegacion inferior en movil */
     padding-bottom: env(safe-area-inset-bottom);
     -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
   }
 
-  /* Tipografia tabular para que los importes no bailen */
+  /* Cifras de ancho fijo: los importes no bailan al cambiar */
   .cifras {
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum';
+    letter-spacing: -0.01em;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
 
   button,
@@ -58,6 +161,7 @@
   :focus-visible {
     outline: 2px solid var(--color-marca);
     outline-offset: 2px;
+    border-radius: 6px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -74,4 +178,28 @@
   background-color: var(--color-panel);
   border: 1px solid var(--color-borde);
   border-radius: var(--radius-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+/* La tarjeta protagonista del panel */
+@utility tarjeta-heroe {
+  background: linear-gradient(145deg, var(--color-marca), var(--color-marca-fuerte));
+  border-radius: var(--radius-tarjeta);
+  box-shadow: var(--sombra-marca);
+  color: #ffffff;
+}
+
+@utility entrada-animada {
+  animation: aparecer 0.28s ease-out both;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

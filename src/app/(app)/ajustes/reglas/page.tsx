@@ -168,7 +168,7 @@ export default function PaginaReglas() {
                       onClick={() => alternarRegla(regla.id, !regla.activa)}
                       className={cx(
                         'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-                        regla.activa ? 'bg-[var(--color-marca)]' : 'bg-slate-300',
+                        regla.activa ? 'bg-[var(--color-marca)]' : 'bg-[var(--color-borde-fuerte)]',
                       )}
                     >
                       <span
@@ -188,7 +188,7 @@ export default function PaginaReglas() {
                           borrarRegla(regla.id);
                         }
                       }}
-                      className="shrink-0 rounded-lg p-1.5 text-[var(--color-texto-suave)] hover:bg-rose-50 hover:text-[var(--color-gasto)]"
+                      className="shrink-0 rounded-lg p-1.5 text-[var(--color-texto-suave)] hover:bg-[var(--color-error-fondo)] hover:text-[var(--color-gasto)]"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>

@@ -155,7 +155,7 @@ export default function PaginaImportar() {
         <Cabecera titulo="Importar CSV" volverA="/ajustes" />
         <div className="flex flex-col gap-4 px-4 py-4">
           <div className="tarjeta flex flex-col items-center gap-2 px-6 py-10 text-center">
-            <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-[var(--color-ingreso)]">
+            <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-exito-fondo)] text-[var(--color-ingreso)]">
               <Check className="h-5 w-5" aria-hidden />
             </span>
             <p className="font-semibold">
@@ -309,7 +309,7 @@ export default function PaginaImportar() {
             </div>
 
             {duplicadas > 0 ? (
-              <label className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
+              <label className="flex items-start gap-2.5 rounded-xl border border-[var(--color-aviso-borde)] bg-[var(--color-aviso-fondo)] px-3.5 py-3 text-sm text-[var(--color-aviso-texto)]">
                 <input
                   type="checkbox"
                   checked={omitirDuplicados}
@@ -329,8 +329,8 @@ export default function PaginaImportar() {
                   key={fila.indice}
                   className={cx(
                     'flex items-center gap-3 px-3.5 py-2.5 text-sm',
-                    fila.error && 'bg-rose-50',
-                    fila.duplicado && !fila.error && 'bg-amber-50',
+                    fila.error && 'bg-[var(--color-error-fondo)]',
+                    fila.duplicado && !fila.error && 'bg-[var(--color-aviso-fondo)]',
                   )}
                 >
                   <span className="min-w-0 flex-1">

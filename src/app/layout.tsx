@@ -1,6 +1,16 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
+
+import { GuionTema } from '@/components/guion-tema';
 
 import './globals.css';
+
+/** Inter se descarga en el build y se sirve desde el propio sitio. */
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--fuente-inter',
+});
 
 /** En GitHub Pages el sitio cuelga de /finanzas-app, no de la raiz. */
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
@@ -31,12 +41,18 @@ export const viewport: Viewport = {
   maximumScale: 1,
   // Deja hueco bajo la barra de estado cuando se instala en el iPhone
   viewportFit: 'cover',
-  themeColor: '#f6f7f9',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f4f5f8' },
+    { media: '(prefers-color-scheme: dark)', color: '#0f1116' },
+  ],
 };
 
 export default function LayoutRaiz({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <GuionTema />
+      </head>
       <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );

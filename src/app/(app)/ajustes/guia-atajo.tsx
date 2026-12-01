@@ -92,7 +92,7 @@ export function GuiaAtajo() {
         ))}
       </ol>
 
-      <div className="mt-4 rounded-xl bg-amber-50 p-3 text-[13px] leading-relaxed text-amber-900">
+      <div className="mt-4 rounded-xl bg-[var(--color-aviso-fondo)] p-3 text-[13px] leading-relaxed text-[var(--color-aviso-texto)]">
         <p className="font-semibold">Úsala desde Safari, no desde el icono de inicio</p>
         <p className="mt-1">
           Si añades la app a la pantalla de inicio, iOS le da un almacén aparte del de Safari. El

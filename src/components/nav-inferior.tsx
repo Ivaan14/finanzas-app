@@ -20,7 +20,7 @@ export function NavInferior() {
   return (
     <nav
       aria-label="Secciones"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-borde)] bg-white/95 backdrop-blur-sm"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-borde)] bg-[var(--color-panel)]/90 backdrop-blur-md"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <ul className="mx-auto flex max-w-lg">
@@ -32,10 +32,18 @@ export function NavInferior() {
                 href={href}
                 aria-current={activa ? 'page' : undefined}
                 className={cx(
-                  'flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-medium transition-colors',
+                  'relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-medium transition-colors',
                   activa ? 'text-[var(--color-marca)]' : 'text-[var(--color-texto-suave)]',
                 )}
               >
+                {/* Barrita superior: dice dónde estás sin depender del color */}
+                <span
+                  aria-hidden
+                  className={cx(
+                    'absolute top-0 h-0.5 w-8 rounded-full transition-opacity',
+                    activa ? 'bg-[var(--color-marca)] opacity-100' : 'opacity-0',
+                  )}
+                />
                 <Icono className="h-5 w-5" strokeWidth={activa ? 2.4 : 1.9} aria-hidden />
                 {etiqueta}
               </Link>

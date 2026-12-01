@@ -22,7 +22,7 @@ export function AvisoAlmacen() {
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-rose-900"
+      className="rounded-2xl border border-[var(--color-error-borde)] bg-[var(--color-error-fondo)] p-4 text-[var(--color-error-texto)]"
     >
       <p className="flex items-center gap-2 font-semibold">
         <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden />

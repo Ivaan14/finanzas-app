@@ -46,12 +46,12 @@ export default function PaginaCuentas() {
           />
         ) : (
           <>
-            <div className="tarjeta bg-[var(--color-marca)] p-4 text-white">
-              <p className="text-xs font-medium uppercase tracking-wide text-indigo-200">
+            <div className="tarjeta-heroe p-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-white/70">
                 Balance total
               </p>
               <p className="cifras mt-1 text-[28px] font-bold leading-tight">{euros(total)}</p>
-              <p className="mt-1 text-xs text-indigo-200">Solo cuentas activas</p>
+              <p className="mt-1 text-xs text-white/70">Solo cuentas activas</p>
             </div>
 
             <ul className="flex flex-col gap-2.5">

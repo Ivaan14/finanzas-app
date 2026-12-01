@@ -104,7 +104,7 @@ function FilaMovimiento({ movimiento, base }: { movimiento: Movimiento; base: Ba
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[15px] font-medium">{movimiento.concepto}</span>
             {movimiento.esDemo ? (
-              <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+              <span className="shrink-0 rounded-full bg-[var(--color-aviso-fondo)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-aviso-texto)]">
                 demo
               </span>
             ) : null}

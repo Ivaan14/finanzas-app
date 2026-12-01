@@ -6,12 +6,14 @@ export function Kpi({
   detalle,
   acento,
   className,
+  icono,
 }: {
   etiqueta: string;
   valor: string;
   detalle?: string;
   acento?: 'ingreso' | 'gasto' | 'ahorro' | 'aviso';
   className?: string;
+  icono?: React.ReactNode;
 }) {
   const color =
     acento === 'ingreso'
@@ -26,7 +28,8 @@ export function Kpi({
 
   return (
     <div className={cx('tarjeta p-3.5', className)}>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--color-texto-suave)]">
+      <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-[var(--color-texto-suave)]">
+        {icono}
         {etiqueta}
       </p>
       <p className={cx('cifras mt-1 text-[19px] font-bold leading-tight', color)}>{valor}</p>

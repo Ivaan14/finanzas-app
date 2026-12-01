@@ -128,7 +128,7 @@ export default function PaginaAccesosRapidos() {
                           borrarAccesoRapido(acceso.id);
                         }
                       }}
-                      className="shrink-0 rounded-lg p-1.5 text-[var(--color-texto-suave)] hover:bg-rose-50 hover:text-[var(--color-gasto)]"
+                      className="shrink-0 rounded-lg p-1.5 text-[var(--color-texto-suave)] hover:bg-[var(--color-error-fondo)] hover:text-[var(--color-gasto)]"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>
