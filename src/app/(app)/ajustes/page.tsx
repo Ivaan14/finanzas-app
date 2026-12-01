@@ -28,6 +28,9 @@ import { cargarDatosDemo } from '@/lib/almacen/demo';
 import { aTextoImporte, parsearImporte } from '@/lib/dinero';
 import type { BaseDatos } from '@/lib/almacen/tipos';
 
+import { anotarCopia } from '@/lib/almacen/diagnostico';
+
+import { EstadoAlmacenamiento } from './estado-almacen';
 import { GuiaAtajo } from './guia-atajo';
 import { GuiaInstalar } from './guia-instalar';
 
@@ -200,6 +203,11 @@ export default function PaginaAjustes() {
         </section>
 
         <section>
+          <TituloSeccion>Estado del almacenamiento</TituloSeccion>
+          <EstadoAlmacenamiento />
+        </section>
+
+        <section>
           <TituloSeccion>Copia de seguridad</TituloSeccion>
           <CopiaSeguridad base={base} />
         </section>
@@ -226,6 +234,7 @@ function CopiaSeguridad({ base }: { base: BaseDatos }) {
     enlace.download = `finanzas-${new Date().toISOString().slice(0, 10)}.json`;
     enlace.click();
     URL.revokeObjectURL(url);
+    anotarCopia();
     setAviso('Copia descargada');
   }
 
