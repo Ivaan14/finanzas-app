@@ -8,8 +8,9 @@ import { normalizarComercio, normalizarTexto } from '@/lib/texto';
 
 import { actualizar, instantanea } from './almacen';
 import { nuevoId } from './base';
-import { categorizarPorReglas } from './consultas';
+import { categorizarPorReglas, cuentaDePagos } from './consultas';
 import type {
+  AccesoRapido,
   Ajustes,
   BaseDatos,
   Categoria,
@@ -477,4 +478,71 @@ export function borrarDatosDemo(): { movimientos: number; cuentas: number } {
   }));
 
   return { movimientos, cuentas };
+}
+
+// ---------- Gasto en 1 toque ----------
+
+export type DatosAcceso = Omit<AccesoRapido, 'id' | 'orden'>;
+
+/** Apunta de golpe uno de los gastos habituales. */
+export function usarAccesoRapido(
+  accesoId: string,
+): { ok: true; categoriaId: string | null; importe: number; redondeo: number } | { ok: false; error: string } {
+  const base = instantanea();
+  const acceso = base.accesosRapidos.find((a) => a.id === accesoId);
+  if (!acceso) return { ok: false, error: 'Ese botón ya no existe' };
+
+  const cuenta = cuentaDePagos(base);
+  if (!cuenta) return { ok: false, error: 'Crea una cuenta antes de apuntar gastos' };
+
+  const salida = registrarGastoRapido({
+    comercio: acceso.nombre,
+    importe: acceso.importe,
+    cuentaId: cuenta.id,
+  });
+
+  // El botón manda sobre las reglas: si trae categoría, esa se queda.
+  if (acceso.categoriaId) {
+    actualizar((actual) => ({
+      ...actual,
+      movimientos: actual.movimientos.map((movimiento) =>
+        movimiento.id === salida.movimientoId
+          ? { ...movimiento, categoriaId: acceso.categoriaId }
+          : movimiento,
+      ),
+    }));
+  }
+
+  return {
+    ok: true,
+    categoriaId: acceso.categoriaId ?? salida.categoriaId,
+    importe: acceso.importe,
+    redondeo: salida.redondeo,
+  };
+}
+
+export function crearAccesoRapido(datos: DatosAcceso): void {
+  actualizar((base) => ({
+    ...base,
+    accesosRapidos: [
+      ...base.accesosRapidos,
+      { ...datos, id: nuevoId(), orden: base.accesosRapidos.length },
+    ],
+  }));
+}
+
+export function editarAccesoRapido(id: string, datos: DatosAcceso): void {
+  actualizar((base) => ({
+    ...base,
+    accesosRapidos: base.accesosRapidos.map((acceso) =>
+      acceso.id === id ? { ...acceso, ...datos } : acceso,
+    ),
+  }));
+}
+
+export function borrarAccesoRapido(id: string): void {
+  actualizar((base) => ({
+    ...base,
+    accesosRapidos: base.accesosRapidos.filter((acceso) => acceso.id !== id),
+  }));
 }

@@ -12,7 +12,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { BASE_VACIA, baseInicial } from './base';
+import { BASE_VACIA, accesosRapidosPorDefecto, baseInicial } from './base';
 import { VERSION_DATOS, type BaseDatos } from './tipos';
 
 const CLAVE = 'finanzas:datos:v1';
@@ -46,6 +46,7 @@ function sanear(crudo: unknown): BaseDatos | null {
     recurrentes: lista(dato.recurrentes),
     huchas: lista(dato.huchas),
     objetivos: lista(dato.objetivos),
+    accesosRapidos: lista(dato.accesosRapidos),
     ajustes: { ...BASE_VACIA.ajustes, ...(dato.ajustes ?? {}) },
     actualizadoEn: typeof dato.actualizadoEn === 'string' ? dato.actualizadoEn : '',
   };
@@ -78,6 +79,10 @@ export function inicializar(): void {
 
   if (!base) {
     base = baseInicial();
+    guardar(base);
+  } else if (base.accesosRapidos.length === 0 && base.categorias.length > 0) {
+    // Documento de una version anterior: le faltan los accesos rapidos.
+    base = { ...base, accesosRapidos: accesosRapidosPorDefecto(base.categorias) };
     guardar(base);
   } else if (base.categorias.length === 0) {
     // Documento a medias: al menos deja las categorias y reglas de serie.

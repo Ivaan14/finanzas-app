@@ -1,9 +1,11 @@
 'use client';
 
-import { AlertTriangle, Bug, CalendarDays, Repeat, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Bug, CalendarDays, Flame, Repeat, Store, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 
+import { AccesosRapidos } from '@/components/accesos-rapidos';
 import { BarraProgreso } from '@/components/barra-progreso';
+import { MapaCalor } from '@/components/mapa-calor';
 import { GraficoCategorias } from '@/components/graficos/categorias';
 import { GraficoEvolucion } from '@/components/graficos/evolucion';
 import { IconoCategoria } from '@/components/icono-categoria';
@@ -16,6 +18,7 @@ import { capitalizar, euros, fecha as formatearFecha, mesCorto, mesLargo, porcen
 import { revisarPresupuestos } from '@/lib/motor/alertas';
 import { calcularGastoDiarioSeguro } from '@/lib/motor/gasto-diario';
 import { detectarGastosHormiga, detectarSuscripciones } from '@/lib/motor/patrones';
+import { calcularRacha, gastoPorDia, proyectarMes, topComercios } from '@/lib/motor/tendencia';
 
 export function Panel({ base }: { base: BaseDatos }) {
   const { anio, mes } = anioMes();
@@ -27,6 +30,10 @@ export function Panel({ base }: { base: BaseDatos }) {
   const categorias = gastosPorCategoria(base, desde, hasta);
   const hormiga = detectarGastosHormiga(base);
   const suscripciones = detectarSuscripciones(base);
+  const proyeccion = proyectarMes(base);
+  const racha = calcularRacha(base, gastoDiario.importeDiario);
+  const dias = gastoPorDia(base);
+  const comercios = topComercios(base);
   const totalCategorias = categorias.reduce((acc, c) => acc + c.total, 0);
 
   const evolucion = ultimosMeses(6).map((m) => {
@@ -78,6 +85,15 @@ export function Panel({ base }: { base: BaseDatos }) {
               : `${gastoDiario.diasRestantes} día${gastoDiario.diasRestantes === 1 ? '' : 's'} hasta fin de mes · ${euros(gastoDiario.disponible)} disponibles`}
           </p>
 
+          {racha.dias > 0 ? (
+            <p
+              className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${gastoDiario.enNumerosRojos ? 'bg-amber-100 text-amber-900' : 'bg-white/15'}`}
+            >
+              <Flame className="h-3.5 w-3.5" aria-hidden />
+              {racha.dias} día{racha.dias === 1 ? '' : 's'} seguidos sin pasarte
+            </p>
+          ) : null}
+
           {gastoDiario.recurrentesPendientes > 0 ||
           gastoDiario.ahorroPendiente > 0 ? (
             <p
@@ -92,6 +108,8 @@ export function Panel({ base }: { base: BaseDatos }) {
           ) : null}
         </div>
       </section>
+
+      <AccesosRapidos accesos={base.accesosRapidos} />
 
       {/* KPIs del mes */}
       <section>
@@ -114,6 +132,64 @@ export function Panel({ base }: { base: BaseDatos }) {
           <Kpi etiqueta="Gastos" valor={euros(datos.gastos)} acento="gasto" />
         </div>
       </section>
+
+      {/* A dónde va el mes */}
+      {proyeccion.gastado > 0 && proyeccion.fiable ? (
+        <section>
+          <TituloSeccion>Cómo va a acabar el mes</TituloSeccion>
+          <div className="tarjeta p-4">
+            <p className="text-[13px] text-[var(--color-texto-suave)]">
+              A {euros(proyeccion.ritmoDiario)} al día de gasto corriente
+              {proyeccion.fijosPendientes > 0
+                ? `, más ${euros(proyeccion.fijosPendientes)} de recibos pendientes,`
+                : ','}{' '}
+              terminarás gastando
+            </p>
+            <p className="cifras mt-1 text-[22px] font-bold leading-tight">
+              entre {euros(proyeccion.minimo)} y {euros(proyeccion.maximo)}
+            </p>
+
+            {proyeccion.ingresos > 0 ? (
+              <>
+                <div className="mt-3">
+                  <BarraProgreso
+                    valor={proyeccion.estimado / proyeccion.ingresos}
+                    color={
+                      proyeccion.gastaMasDeLoQueEntra
+                        ? 'var(--color-gasto)'
+                        : 'var(--color-ingreso)'
+                    }
+                    alto="h-2"
+                    etiqueta="Proyección sobre los ingresos del mes"
+                  />
+                </div>
+                <p
+                  className={`mt-1.5 text-[12px] ${proyeccion.gastaMasDeLoQueEntra ? 'font-medium text-[var(--color-gasto)]' : 'text-[var(--color-texto-suave)]'}`}
+                >
+                  {proyeccion.gastaMasDeLoQueEntra
+                    ? `Son ${euros(proyeccion.estimado - proyeccion.ingresos)} más de lo que has ingresado este mes.`
+                    : `Te quedarían ${euros(proyeccion.ingresos - proyeccion.estimado)} de los ${euros(proyeccion.ingresos)} que han entrado.`}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1.5 text-[12px] text-[var(--color-texto-suave)]">
+                Quedan {proyeccion.diasRestantes} días de mes.
+              </p>
+            )}
+
+          </div>
+        </section>
+      ) : null}
+
+      {/* Mapa de calor: útil desde el primer día */}
+      {proyeccion.gastado > 0 ? (
+        <section>
+          <TituloSeccion>Día a día</TituloSeccion>
+          <div className="tarjeta p-4">
+            <MapaCalor dias={dias} />
+          </div>
+        </section>
+      ) : null}
 
       {/* Alertas de ritmo */}
       {presupuestos.alertas.length > 0 ? (
@@ -213,6 +289,35 @@ export function Panel({ base }: { base: BaseDatos }) {
           </div>
         )}
       </section>
+
+      {/* Dónde se queda el dinero */}
+      {comercios.length > 0 ? (
+        <section>
+          <TituloSeccion>Dónde gastas más</TituloSeccion>
+          <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
+            {comercios.map((comercio) => (
+              <li key={comercio.nombre} className="flex items-center gap-3 px-3.5 py-3">
+                <span
+                  aria-hidden
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-panel-suave)] text-[var(--color-texto-suave)]"
+                >
+                  <Store className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium">{comercio.nombre}</span>
+                  <span className="block text-xs text-[var(--color-texto-suave)]">
+                    {comercio.visitas} {comercio.visitas === 1 ? 'vez' : 'veces'} ·{' '}
+                    {euros(comercio.ticketMedio)} de media
+                  </span>
+                </span>
+                <span className="cifras shrink-0 text-[15px] font-semibold">
+                  {euros(comercio.total)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* Gastos hormiga */}
       {datos.hormiga.length > 0 ? (
