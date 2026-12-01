@@ -1,3 +1,5 @@
+'use client';
+
 import { AlertTriangle, Bug, CalendarDays, Repeat, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 
@@ -7,13 +9,48 @@ import { GraficoEvolucion } from '@/components/graficos/evolucion';
 import { IconoCategoria } from '@/components/icono-categoria';
 import { Kpi } from '@/components/kpi';
 import { TituloSeccion } from '@/components/ui/tarjeta';
-import type { DatosPanel } from '@/lib/datos/panel';
-import { capitalizar, euros, fecha as formatearFecha, mesLargo, porcentaje, porcentajeDesdePuntos } from '@/lib/formato';
-import { anioMes } from '@/lib/fechas';
+import { balanceTotal, gastosPorCategoria, totalesMes } from '@/lib/almacen/consultas';
+import type { BaseDatos } from '@/lib/almacen/tipos';
+import { anioMes, rangoMes, ultimosMeses } from '@/lib/fechas';
+import { capitalizar, euros, fecha as formatearFecha, mesCorto, mesLargo, porcentaje, porcentajeDesdePuntos } from '@/lib/formato';
+import { revisarPresupuestos } from '@/lib/motor/alertas';
+import { calcularGastoDiarioSeguro } from '@/lib/motor/gasto-diario';
+import { detectarGastosHormiga, detectarSuscripciones } from '@/lib/motor/patrones';
 
-export function Panel({ datos }: { datos: DatosPanel }) {
+export function Panel({ base }: { base: BaseDatos }) {
   const { anio, mes } = anioMes();
-  const { gastoDiario, presupuestos } = datos;
+  const { desde, hasta } = rangoMes(anio, mes);
+
+  const totales = totalesMes(base, anio, mes);
+  const gastoDiario = calcularGastoDiarioSeguro(base);
+  const presupuestos = revisarPresupuestos(base);
+  const categorias = gastosPorCategoria(base, desde, hasta);
+  const hormiga = detectarGastosHormiga(base);
+  const suscripciones = detectarSuscripciones(base);
+  const totalCategorias = categorias.reduce((acc, c) => acc + c.total, 0);
+
+  const evolucion = ultimosMeses(6).map((m) => {
+    const t = totalesMes(base, m.anio, m.mes);
+    return {
+      etiqueta: mesCorto(m.anio, m.mes),
+      ingresos: t.ingresos,
+      gastos: t.gastos,
+      ahorro: t.neto,
+    };
+  });
+
+  const datos = {
+    balance: balanceTotal(base),
+    ingresos: totales.ingresos,
+    gastos: totales.gastos,
+    tasaAhorro: totales.tasaAhorro,
+    evolucion,
+    // Las graficas trabajan en euros; los textos, en centimos.
+    categorias: categorias.map((c) => ({ ...c, total: c.total })),
+    totalCategorias,
+    hormiga,
+    suscripciones,
+  };
 
   return (
     <div className="flex flex-col gap-5 px-4 py-4">
@@ -37,17 +74,17 @@ export function Panel({ datos }: { datos: DatosPanel }) {
             className={`mt-1.5 text-xs ${gastoDiario.enNumerosRojos ? 'text-amber-800' : 'text-indigo-200'}`}
           >
             {gastoDiario.enNumerosRojos
-              ? `Cuidado: te faltan ${euros(gastoDiario.disponible.abs())} para cubrir lo que queda del mes.`
+              ? `Cuidado: te faltan ${euros(Math.abs(gastoDiario.disponible))} para cubrir lo que queda del mes.`
               : `${gastoDiario.diasRestantes} día${gastoDiario.diasRestantes === 1 ? '' : 's'} hasta fin de mes · ${euros(gastoDiario.disponible)} disponibles`}
           </p>
 
-          {gastoDiario.recurrentesPendientes.greaterThan(0) ||
-          gastoDiario.ahorroPendiente.greaterThan(0) ? (
+          {gastoDiario.recurrentesPendientes > 0 ||
+          gastoDiario.ahorroPendiente > 0 ? (
             <p
               className={`mt-2 border-t pt-2 text-[11px] ${gastoDiario.enNumerosRojos ? 'border-amber-200 text-amber-800' : 'border-white/20 text-indigo-200'}`}
             >
               Ya reservado: {euros(gastoDiario.recurrentesPendientes)} de recibos pendientes
-              {gastoDiario.ahorroPendiente.greaterThan(0)
+              {gastoDiario.ahorroPendiente > 0
                 ? ` y ${euros(gastoDiario.ahorroPendiente)} de ahorro`
                 : ''}
               .
@@ -144,9 +181,8 @@ export function Panel({ datos }: { datos: DatosPanel }) {
             {/* La lista es la codificacion secundaria: nombre + importe, nunca solo color */}
             <ul className="mt-3 flex flex-col gap-2.5">
               {datos.categorias.slice(0, 6).map((categoria) => {
-                const fraccion = datos.totalCategorias.isZero()
-                  ? 0
-                  : categoria.total / datos.totalCategorias.toNumber();
+                const fraccion =
+                  datos.totalCategorias === 0 ? 0 : categoria.total / datos.totalCategorias;
                 return (
                   <li key={categoria.nombre} className="flex items-center gap-2.5">
                     <span
@@ -216,7 +252,7 @@ export function Panel({ datos }: { datos: DatosPanel }) {
           <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
             {datos.suscripciones.slice(0, 6).map((suscripcion) => (
               <li
-                key={`${suscripcion.comercio}-${suscripcion.importe.toString()}`}
+                key={`${suscripcion.comercio}-${suscripcion.importe}`}
                 className="flex items-center gap-3 px-3.5 py-3"
               >
                 <span

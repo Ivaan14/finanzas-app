@@ -1,26 +1,23 @@
-import 'server-only';
-
-import { Prisma } from '@prisma/client';
-
-import { CERO, aCentimos } from '@/lib/dinero';
+import { repartir } from '@/lib/dinero';
 import { anioMes, enMadrid, inicioDelDia } from '@/lib/fechas';
-import { prisma } from '@/lib/prisma';
+import { categoriaPorId } from '@/lib/almacen/consultas';
+import type { BaseDatos, Movimiento } from '@/lib/almacen/tipos';
 
 export type GastoHormiga = {
   comercio: string;
   veces: number;
-  total: Prisma.Decimal;
-  media: Prisma.Decimal;
-  impactoAnual: Prisma.Decimal;
-  ultimo: Date;
+  total: number;
+  media: number;
+  impactoAnual: number;
+  ultimo: string;
 };
 
 export type SuscripcionDetectada = {
   comercio: string;
-  importe: Prisma.Decimal;
+  importe: number;
   mesesSeguidos: number;
-  impactoAnual: Prisma.Decimal;
-  ultimoCobro: Date;
+  impactoAnual: number;
+  ultimoCobro: string;
   categoria: string | null;
 };
 
@@ -33,91 +30,75 @@ function capitalizarComercio(texto: string): string {
   return texto
     .split(' ')
     .filter(Boolean)
-    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+    .map((parte) => parte.charAt(0).toUpperCase() + parte.slice(1))
     .join(' ');
+}
+
+/** Indice de mes continuo, para detectar meses consecutivos. */
+function indiceMes(fecha: string): number {
+  const { anio, mes } = anioMes(new Date(fecha));
+  return anio * 12 + (mes - 1);
 }
 
 /**
  * Gastos hormiga: compras de menos del umbral en el mismo comercio,
  * repetidas 4 veces o mas en los ultimos 30 dias.
  */
-export async function detectarGastosHormiga(
+export function detectarGastosHormiga(
+  base: BaseDatos,
   referencia: Date = new Date(),
-): Promise<GastoHormiga[]> {
-  const ajustes = await prisma.ajustes.findUnique({ where: { id: 1 } });
-  const umbral = ajustes?.umbralHormiga ?? new Prisma.Decimal(10);
-  const minimoVeces = ajustes?.minRepeticionesHormiga ?? 4;
+): GastoHormiga[] {
+  const { umbralHormiga, minRepeticionesHormiga } = base.ajustes;
+  const desde = inicioDelDia(new Date(referencia.getTime() - DIAS_HORMIGA * 86_400_000)).getTime();
 
-  const desde = inicioDelDia(new Date(referencia.getTime() - DIAS_HORMIGA * 86_400_000));
+  const grupos = new Map<string, { total: number; veces: number; ultimo: string }>();
 
-  const movimientos = await prisma.movimiento.findMany({
-    where: {
-      tipo: 'GASTO',
-      fecha: { gte: desde },
-      importe: { lt: umbral },
-      comercioNorm: { not: null },
-    },
-    select: { comercioNorm: true, importe: true, fecha: true },
-  });
+  for (const movimiento of base.movimientos) {
+    if (movimiento.tipo !== 'GASTO') continue;
+    if (movimiento.importe >= umbralHormiga) continue;
+    if (new Date(movimiento.fecha).getTime() < desde) continue;
 
-  const grupos = new Map<string, { total: Prisma.Decimal; veces: number; ultimo: Date }>();
-
-  for (const movimiento of movimientos) {
     const clave = movimiento.comercioNorm;
     if (!clave || clave.length < 3) continue;
-    const grupo = grupos.get(clave) ?? { total: CERO, veces: 0, ultimo: movimiento.fecha };
-    grupo.total = grupo.total.plus(movimiento.importe);
+
+    const grupo = grupos.get(clave) ?? { total: 0, veces: 0, ultimo: movimiento.fecha };
+    grupo.total += movimiento.importe;
     grupo.veces += 1;
     if (movimiento.fecha > grupo.ultimo) grupo.ultimo = movimiento.fecha;
     grupos.set(clave, grupo);
   }
 
   return [...grupos.entries()]
-    .filter(([, grupo]) => grupo.veces >= minimoVeces)
+    .filter(([, grupo]) => grupo.veces >= minRepeticionesHormiga)
     .map(([comercio, grupo]) => ({
       comercio: capitalizarComercio(comercio),
       veces: grupo.veces,
       total: grupo.total,
-      media: aCentimos(grupo.total.dividedBy(grupo.veces)),
-      impactoAnual: aCentimos(grupo.total.times(365).dividedBy(DIAS_HORMIGA)),
+      media: repartir(grupo.total, grupo.veces),
+      impactoAnual: Math.round((grupo.total * 365) / DIAS_HORMIGA),
       ultimo: grupo.ultimo,
     }))
-    .sort((a, b) => b.impactoAnual.comparedTo(a.impactoAnual));
-}
-
-/** Indice de mes continuo, para detectar meses consecutivos. */
-function indiceMes(fecha: Date): number {
-  const { anio, mes } = anioMes(fecha);
-  return anio * 12 + (mes - 1);
+    .sort((a, b) => b.impactoAnual - a.impactoAnual);
 }
 
 /**
  * Suscripciones: el mismo comercio cobrando un importe parecido (±5 %) en
- * 2 o mas meses seguidos.
+ * 2 o mas meses seguidos, como mucho una vez al mes.
  */
-export async function detectarSuscripciones(
+export function detectarSuscripciones(
+  base: BaseDatos,
   referencia: Date = new Date(),
-): Promise<SuscripcionDetectada[]> {
-  const base = enMadrid(referencia);
-  const desde = new Date(
-    Date.UTC(base.getFullYear(), base.getMonth() - MESES_SUSCRIPCION, 1, 0, 0, 0),
-  );
+): SuscripcionDetectada[] {
+  const inicio = enMadrid(referencia);
+  const desde = Date.UTC(inicio.getFullYear(), inicio.getMonth() - MESES_SUSCRIPCION, 1);
 
-  const movimientos = await prisma.movimiento.findMany({
-    where: { tipo: 'GASTO', fecha: { gte: desde }, comercioNorm: { not: null } },
-    select: {
-      comercioNorm: true,
-      importe: true,
-      fecha: true,
-      categoria: { select: { nombre: true } },
-    },
-    orderBy: { fecha: 'asc' },
-  });
-
-  const porComercio = new Map<string, typeof movimientos>();
-  for (const movimiento of movimientos) {
+  const porComercio = new Map<string, Movimiento[]>();
+  for (const movimiento of base.movimientos) {
+    if (movimiento.tipo !== 'GASTO') continue;
+    if (new Date(movimiento.fecha).getTime() < desde) continue;
     const clave = movimiento.comercioNorm;
     if (!clave || clave.length < 3) continue;
+
     const lista = porComercio.get(clave) ?? [];
     lista.push(movimiento);
     porComercio.set(clave, lista);
@@ -132,14 +113,10 @@ export async function detectarSuscripciones(
     if (lista.length / Math.max(1, mesesDelComercio) > 1.5) continue;
 
     // Agrupa los cobros del comercio por importe parecido.
-    const grupos: { referencia: Prisma.Decimal; cobros: typeof lista }[] = [];
-
+    const grupos: { referencia: number; cobros: Movimiento[] }[] = [];
     for (const movimiento of lista) {
-      const grupo = grupos.find((g) =>
-        movimiento.importe
-          .minus(g.referencia)
-          .abs()
-          .lessThanOrEqualTo(g.referencia.times(TOLERANCIA)),
+      const grupo = grupos.find(
+        (g) => Math.abs(movimiento.importe - g.referencia) <= g.referencia * TOLERANCIA,
       );
       if (grupo) grupo.cobros.push(movimiento);
       else grupos.push({ referencia: movimiento.importe, cobros: [movimiento] });
@@ -151,28 +128,27 @@ export async function detectarSuscripciones(
       let mejorRacha = 1;
       let racha = 1;
       for (let i = 1; i < meses.length; i++) {
-        racha = meses[i]! === meses[i - 1]! + 1 ? racha + 1 : 1;
+        racha = meses[i] === meses[i - 1]! + 1 ? racha + 1 : 1;
         if (racha > mejorRacha) mejorRacha = racha;
       }
       if (mejorRacha < 2) continue;
-
       // Una suscripcion se cobra una vez al mes.
       if (grupo.cobros.length / meses.length > 1.34) continue;
 
-      const total = grupo.cobros.reduce<Prisma.Decimal>((acc, c) => acc.plus(c.importe), CERO);
-      const media = aCentimos(total.dividedBy(grupo.cobros.length));
+      const total = grupo.cobros.reduce((acc, cobro) => acc + cobro.importe, 0);
+      const media = repartir(total, grupo.cobros.length);
       const ultimo = grupo.cobros.reduce((a, b) => (a.fecha > b.fecha ? a : b));
 
       detectadas.push({
         comercio: capitalizarComercio(comercio),
         importe: media,
         mesesSeguidos: mejorRacha,
-        impactoAnual: aCentimos(media.times(12)),
+        impactoAnual: media * 12,
         ultimoCobro: ultimo.fecha,
-        categoria: ultimo.categoria?.nombre ?? null,
+        categoria: categoriaPorId(base, ultimo.categoriaId)?.nombre ?? null,
       });
     }
   }
 
-  return detectadas.sort((a, b) => b.impactoAnual.comparedTo(a.impactoAnual));
+  return detectadas.sort((a, b) => b.impactoAnual - a.impactoAnual);
 }

@@ -1,3 +1,5 @@
+'use client';
+
 import { PiggyBank, Plus, Star } from 'lucide-react';
 import Link from 'next/link';
 
@@ -5,17 +7,15 @@ import { Cabecera } from '@/components/cabecera';
 import { BarraProgreso } from '@/components/barra-progreso';
 import { BotonEnlace } from '@/components/ui/boton';
 import { EstadoVacio } from '@/components/ui/estados';
-import { CERO } from '@/lib/dinero';
+import { useBaseDatos } from '@/lib/almacen/almacen';
 import { euros, fecha as formatearFecha, porcentaje } from '@/lib/formato';
 import { listarHuchas } from '@/lib/motor/huchas';
 
-export const metadata = { title: 'Huchas · Finanzas' };
-export const dynamic = 'force-dynamic';
-
-export default async function PaginaHuchas() {
-  const huchas = await listarHuchas();
-  const ahorrado = huchas.reduce((acc, h) => acc.plus(h.saldo), CERO);
-  const metas = huchas.reduce((acc, h) => acc.plus(h.importeMeta), CERO);
+export default function PaginaHuchas() {
+  const base = useBaseDatos();
+  const huchas = listarHuchas(base);
+  const ahorrado = huchas.reduce((acc, h) => acc + h.saldo, 0);
+  const metas = huchas.reduce((acc, h) => acc + h.importeMeta, 0);
 
   return (
     <>
@@ -42,7 +42,7 @@ export default async function PaginaHuchas() {
           huchas.map((hucha) => (
             <Link
               key={hucha.id}
-              href={`/huchas/${hucha.id}`}
+              href={`/huchas/detalle?id=${hucha.id}`}
               className="tarjeta block p-4 transition-colors hover:bg-[var(--color-panel-suave)]"
             >
               <div className="mb-2.5 flex items-start justify-between gap-3">

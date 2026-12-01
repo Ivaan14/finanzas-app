@@ -2,14 +2,15 @@ import { ArrowLeftRight } from 'lucide-react';
 import Link from 'next/link';
 
 import { IconoCategoria } from '@/components/icono-categoria';
-import type { MovimientoCompleto } from '@/lib/datos/movimientos';
-import { capitalizar, euros, fechaRelativa } from '@/lib/formato';
+import type { BaseDatos, Movimiento } from '@/lib/almacen/tipos';
+import { categoriaPorId, cuentaPorId } from '@/lib/almacen/consultas';
 import { inicioDelDia } from '@/lib/fechas';
+import { capitalizar, euros, fechaRelativa } from '@/lib/formato';
 
-function agruparPorDia(movimientos: MovimientoCompleto[]) {
-  const grupos = new Map<string, { fecha: Date; movimientos: MovimientoCompleto[] }>();
+function agruparPorDia(movimientos: Movimiento[]) {
+  const grupos = new Map<string, { fecha: string; movimientos: Movimiento[] }>();
   for (const movimiento of movimientos) {
-    const clave = inicioDelDia(movimiento.fecha).toISOString();
+    const clave = inicioDelDia(new Date(movimiento.fecha)).toISOString();
     const grupo = grupos.get(clave) ?? { fecha: movimiento.fecha, movimientos: [] };
     grupo.movimientos.push(movimiento);
     grupos.set(clave, grupo);
@@ -19,16 +20,18 @@ function agruparPorDia(movimientos: MovimientoCompleto[]) {
 
 export function ListaMovimientos({
   movimientos,
+  base,
   agrupar = true,
 }: {
-  movimientos: MovimientoCompleto[];
+  movimientos: Movimiento[];
+  base: BaseDatos;
   agrupar?: boolean;
 }) {
   if (!agrupar) {
     return (
       <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
-        {movimientos.map((m) => (
-          <FilaMovimiento key={m.id} movimiento={m} />
+        {movimientos.map((movimiento) => (
+          <FilaMovimiento key={movimiento.id} movimiento={movimiento} base={base} />
         ))}
       </ul>
     );
@@ -37,13 +40,13 @@ export function ListaMovimientos({
   return (
     <div className="flex flex-col gap-4">
       {agruparPorDia(movimientos).map((grupo) => (
-        <section key={grupo.fecha.toISOString()}>
+        <section key={grupo.fecha}>
           <h3 className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-wide text-[var(--color-texto-suave)]">
             {capitalizar(fechaRelativa(grupo.fecha))}
           </h3>
           <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
-            {grupo.movimientos.map((m) => (
-              <FilaMovimiento key={m.id} movimiento={m} />
+            {grupo.movimientos.map((movimiento) => (
+              <FilaMovimiento key={movimiento.id} movimiento={movimiento} base={base} />
             ))}
           </ul>
         </section>
@@ -52,15 +55,21 @@ export function ListaMovimientos({
   );
 }
 
-function FilaMovimiento({ movimiento }: { movimiento: MovimientoCompleto }) {
+function FilaMovimiento({ movimiento, base }: { movimiento: Movimiento; base: BaseDatos }) {
   const esTransferencia = movimiento.tipo === 'TRANSFERENCIA';
   const esIngreso = movimiento.tipo === 'INGRESO';
+
+  const categoria = categoriaPorId(base, movimiento.categoriaId);
+  const cuenta = cuentaPorId(base, movimiento.cuentaId);
+  const destino = movimiento.cuentaDestinoId
+    ? cuentaPorId(base, movimiento.cuentaDestinoId)
+    : undefined;
 
   const color = esTransferencia
     ? 'var(--color-ahorro)'
     : esIngreso
       ? 'var(--color-ingreso)'
-      : (movimiento.categoria?.color ?? '#94a3b8');
+      : (categoria?.color ?? '#64748b');
 
   const signo = esTransferencia ? '' : esIngreso ? '+' : '−';
   const claseImporte = esTransferencia
@@ -70,13 +79,13 @@ function FilaMovimiento({ movimiento }: { movimiento: MovimientoCompleto }) {
       : 'text-[var(--color-texto)]';
 
   const detalle = esTransferencia
-    ? `${movimiento.cuenta.nombre} → ${movimiento.cuentaDestino?.nombre ?? '—'}`
-    : `${movimiento.categoria?.nombre ?? 'Sin categoría'} · ${movimiento.cuenta.nombre}`;
+    ? `${cuenta?.nombre ?? '—'} → ${destino?.nombre ?? '—'}`
+    : `${categoria?.nombre ?? 'Sin categoría'} · ${cuenta?.nombre ?? '—'}`;
 
   return (
     <li>
       <Link
-        href={`/movimientos/${movimiento.id}`}
+        href={`/movimientos/editar?id=${movimiento.id}`}
         className="flex items-center gap-3 px-3.5 py-3 transition-colors hover:bg-[var(--color-panel-suave)]"
       >
         <span
@@ -87,18 +96,13 @@ function FilaMovimiento({ movimiento }: { movimiento: MovimientoCompleto }) {
           {esTransferencia ? (
             <ArrowLeftRight className="h-4 w-4" />
           ) : (
-            <IconoCategoria nombre={movimiento.categoria?.icono} className="h-4 w-4" />
+            <IconoCategoria nombre={categoria?.icono} className="h-4 w-4" />
           )}
         </span>
 
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[15px] font-medium">{movimiento.concepto}</span>
-            {movimiento.origen === 'WEBHOOK' ? (
-              <span className="shrink-0 rounded-full bg-[var(--color-marca-suave)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-marca)]">
-                Pay
-              </span>
-            ) : null}
             {movimiento.esDemo ? (
               <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
                 demo

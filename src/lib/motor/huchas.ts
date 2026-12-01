@@ -1,82 +1,50 @@
-import 'server-only';
-
-import { Prisma, type Hucha } from '@prisma/client';
-
-import { CERO, aCentimos } from '@/lib/dinero';
+import { repartir } from '@/lib/dinero';
 import { mesesHasta } from '@/lib/fechas';
-import { prisma } from '@/lib/prisma';
+import type { BaseDatos, Hucha } from '@/lib/almacen/tipos';
 
 export type HuchaConProgreso = Hucha & {
-  saldo: Prisma.Decimal;
-  restante: Prisma.Decimal;
+  saldo: number;
+  restante: number;
+  /** 0-1. */
   progreso: number;
   mesesRestantes: number | null;
-  aportacionSugerida: Prisma.Decimal | null;
+  aportacionSugerida: number | null;
   completada: boolean;
 };
 
 /**
- * Saldo de cada hucha: las transferencias que ENTRAN en su cuenta suman y
- * las que SALEN restan. Si la hucha no tiene cuenta asignada, todo suma.
+ * Saldo de cada hucha: los traspasos que ENTRAN en su cuenta suman y los
+ * que SALEN restan. Si la hucha no tiene cuenta asignada, todo suma.
  */
-export async function saldosHuchas(): Promise<Map<string, Prisma.Decimal>> {
-  const movimientos = await prisma.movimiento.findMany({
-    where: { huchaId: { not: null } },
-    select: {
-      huchaId: true,
-      importe: true,
-      cuentaId: true,
-      cuentaDestinoId: true,
-      hucha: { select: { cuentaId: true } },
-    },
-  });
+export function saldosHuchas(base: BaseDatos): Map<string, number> {
+  const porId = new Map(base.huchas.map((hucha) => [hucha.id, hucha]));
+  const saldos = new Map<string, number>();
 
-  const saldos = new Map<string, Prisma.Decimal>();
-
-  for (const movimiento of movimientos) {
+  for (const movimiento of base.movimientos) {
     if (!movimiento.huchaId) continue;
-    const cuentaHucha = movimiento.hucha?.cuentaId ?? null;
-    const esRetirada = cuentaHucha !== null && movimiento.cuentaId === cuentaHucha;
-    const delta = esRetirada ? movimiento.importe.negated() : movimiento.importe;
-    saldos.set(movimiento.huchaId, (saldos.get(movimiento.huchaId) ?? CERO).plus(delta));
+    const hucha = porId.get(movimiento.huchaId);
+    if (!hucha) continue;
+
+    const esRetirada = hucha.cuentaId !== null && movimiento.cuentaId === hucha.cuentaId;
+    const delta = esRetirada ? -movimiento.importe : movimiento.importe;
+    saldos.set(hucha.id, (saldos.get(hucha.id) ?? 0) + delta);
   }
 
   return saldos;
 }
 
-export async function listarHuchas(
-  opciones: { incluirArchivadas?: boolean } = {},
-  referencia: Date = new Date(),
-): Promise<HuchaConProgreso[]> {
-  const [huchas, saldos] = await Promise.all([
-    prisma.hucha.findMany({
-      where: opciones.incluirArchivadas ? {} : { archivada: false },
-      orderBy: [{ esPrincipal: 'desc' }, { creadaEn: 'asc' }],
-    }),
-    saldosHuchas(),
-  ]);
-
-  return huchas.map((hucha) => conProgreso(hucha, saldos.get(hucha.id) ?? CERO, referencia));
-}
-
 export function conProgreso(
   hucha: Hucha,
-  saldo: Prisma.Decimal,
+  saldo: number,
   referencia: Date = new Date(),
 ): HuchaConProgreso {
-  const restante = Prisma.Decimal.max(CERO, hucha.importeMeta.minus(saldo));
-  const progreso = hucha.importeMeta.isZero()
-    ? 1
-    : Math.min(1, Math.max(0, saldo.dividedBy(hucha.importeMeta).toNumber()));
+  const restante = Math.max(0, hucha.importeMeta - saldo);
+  const progreso =
+    hucha.importeMeta === 0 ? 1 : Math.min(1, Math.max(0, saldo / hucha.importeMeta));
 
   const mesesRestantes = hucha.fechaObjetivo
-    ? mesesHasta(hucha.fechaObjetivo, referencia)
+    ? mesesHasta(new Date(hucha.fechaObjetivo), referencia)
     : null;
-
-  const aportacionSugerida =
-    mesesRestantes && restante.greaterThan(0)
-      ? aCentimos(restante.dividedBy(mesesRestantes))
-      : null;
 
   return {
     ...hucha,
@@ -84,14 +52,34 @@ export function conProgreso(
     restante,
     progreso,
     mesesRestantes,
-    aportacionSugerida,
-    completada: restante.isZero(),
+    aportacionSugerida:
+      mesesRestantes && restante > 0 ? repartir(restante, mesesRestantes) : null,
+    completada: restante === 0,
   };
 }
 
-export async function obtenerHucha(id: string): Promise<HuchaConProgreso | null> {
-  const hucha = await prisma.hucha.findUnique({ where: { id } });
-  if (!hucha) return null;
-  const saldos = await saldosHuchas();
-  return conProgreso(hucha, saldos.get(id) ?? CERO);
+export function listarHuchas(
+  base: BaseDatos,
+  opciones: { incluirArchivadas?: boolean } = {},
+  referencia: Date = new Date(),
+): HuchaConProgreso[] {
+  const saldos = saldosHuchas(base);
+  return base.huchas
+    .filter((hucha) => opciones.incluirArchivadas || !hucha.archivada)
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(b.esPrincipal) - Number(a.esPrincipal) || a.creadaEn.localeCompare(b.creadaEn),
+    )
+    .map((hucha) => conProgreso(hucha, saldos.get(hucha.id) ?? 0, referencia));
+}
+
+export function huchaPorId(
+  base: BaseDatos,
+  id: string,
+  referencia: Date = new Date(),
+): HuchaConProgreso | undefined {
+  const hucha = base.huchas.find((h) => h.id === id);
+  if (!hucha) return undefined;
+  return conProgreso(hucha, saldosHuchas(base).get(id) ?? 0, referencia);
 }
