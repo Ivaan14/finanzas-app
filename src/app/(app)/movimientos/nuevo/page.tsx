@@ -1,23 +1,21 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+
 import { Cabecera } from '@/components/cabecera';
 import { BotonEnlace } from '@/components/ui/boton';
 import { EstadoVacio } from '@/components/ui/estados';
-import { listarCategorias } from '@/lib/datos/categorias';
-import { listarCuentas } from '@/lib/datos/cuentas';
+import { useBaseDatos } from '@/lib/almacen/almacen';
+import { crearMovimiento } from '@/lib/almacen/acciones';
+import { listarCategorias, listarCuentas } from '@/lib/almacen/consultas';
 import { aValorInputFecha } from '@/lib/fechas';
-import { prisma } from '@/lib/prisma';
 
-import { crearMovimiento } from '../acciones';
 import { FormularioMovimiento } from '../formulario';
 
-export const metadata = { title: 'Nuevo movimiento · Finanzas' };
-export const dynamic = 'force-dynamic';
-
-export default async function PaginaNuevoMovimiento() {
-  const [cuentas, categorias, huchas] = await Promise.all([
-    listarCuentas({ soloActivas: true }),
-    listarCategorias(),
-    prisma.hucha.findMany({ where: { archivada: false }, orderBy: { creadaEn: 'asc' } }),
-  ]);
+export default function PaginaNuevoMovimiento() {
+  const base = useBaseDatos();
+  const router = useRouter();
+  const cuentas = listarCuentas(base, { soloActivas: true });
 
   if (cuentas.length === 0) {
     return (
@@ -39,10 +37,11 @@ export default async function PaginaNuevoMovimiento() {
       <Cabecera titulo="Nuevo movimiento" volverA="/movimientos" />
       <div className="px-4 py-4">
         <FormularioMovimiento
-          accion={crearMovimiento}
           cuentas={cuentas.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
-          categorias={categorias.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
-          huchas={huchas.map((h) => ({ valor: h.id, etiqueta: h.nombre }))}
+          categorias={listarCategorias(base).map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
+          huchas={base.huchas
+            .filter((h) => !h.archivada)
+            .map((h) => ({ valor: h.id, etiqueta: h.nombre }))}
           valores={{
             tipo: 'GASTO',
             fecha: aValorInputFecha(new Date()),
@@ -53,6 +52,10 @@ export default async function PaginaNuevoMovimiento() {
             categoriaId: '',
             huchaId: '',
             notas: '',
+          }}
+          alGuardar={(datos) => {
+            crearMovimiento(datos);
+            router.push('/movimientos');
           }}
         />
       </div>

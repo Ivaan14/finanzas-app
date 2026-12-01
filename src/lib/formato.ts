@@ -1,4 +1,3 @@
-import type { Prisma } from '@prisma/client';
 import { enMadrid, ZONA } from '@/lib/fechas';
 
 // useGrouping 'always': es-ES no agrupa de 4 cifras por defecto y queremos
@@ -56,27 +55,23 @@ const MES_CORTO = new Intl.DateTimeFormat('es-ES', {
   timeZone: ZONA,
 });
 
-type Importe = Prisma.Decimal | number | string;
-
-function aNumero(valor: Importe): number {
-  if (typeof valor === 'number') return valor;
-  if (typeof valor === 'string') return Number(valor);
-  return valor.toNumber();
+/**
+ * Formatea CENTIMOS. En toda la app el dinero son centimos enteros, asi
+ * que esta funcion es la unica que divide entre 100.
+ * 125050 -> "1.250,50 €"
+ */
+export function euros(centimos: number): string {
+  return EUROS.format(centimos / 100);
 }
 
-/** 1250.5 -> "1.250,50 €" */
-export function euros(valor: Importe): string {
-  return EUROS.format(aNumero(valor));
-}
-
-/** 1250.5 -> "1.251 €" (para KPIs grandes) */
-export function eurosRedondos(valor: Importe): string {
-  return EUROS_SIN_DECIMALES.format(Math.round(aNumero(valor)));
+/** 125050 -> "1.251 €" (para KPIs grandes) */
+export function eurosRedondos(centimos: number): string {
+  return EUROS_SIN_DECIMALES.format(Math.round(centimos / 100));
 }
 
 /** Con signo explicito: "+1.250,50 €" / "−1.250,50 €" */
-export function eurosConSigno(valor: Importe, signo: '+' | '-'): string {
-  return `${signo === '+' ? '+' : '−'}${EUROS.format(Math.abs(aNumero(valor)))}`;
+export function eurosConSigno(centimos: number, signo: '+' | '-'): string {
+  return `${signo === '+' ? '+' : '−'}${EUROS.format(Math.abs(centimos) / 100)}`;
 }
 
 /** 0.185 -> "18,5 %" */

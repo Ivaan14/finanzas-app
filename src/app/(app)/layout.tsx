@@ -1,12 +1,10 @@
 import { NavInferior } from '@/components/nav-inferior';
-import { requerirSesion } from '@/lib/auth';
+import { ProveedorDatos } from '@/components/proveedor-datos';
 
-export default async function LayoutApp({ children }: { children: React.ReactNode }) {
-  await requerirSesion();
-
+export default function LayoutApp({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-lg pb-20">
-      {children}
+      <ProveedorDatos>{children}</ProveedorDatos>
       <NavInferior />
     </div>
   );

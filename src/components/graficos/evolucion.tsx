@@ -12,6 +12,7 @@ import {
 
 import { euros } from '@/lib/formato';
 
+/** Importes en centimos. */
 export type PuntoEvolucion = {
   etiqueta: string;
   ingresos: number;
@@ -24,7 +25,9 @@ export type PuntoEvolucion = {
 const INGRESO = '#0284c7';
 const GASTO = '#d6455c';
 
-function ejeCompacto(valor: number): string {
+/** Recibe centimos y pinta el eje en euros abreviados. */
+function ejeCompacto(centimos: number): string {
+  const valor = centimos / 100;
   if (Math.abs(valor) >= 1000) {
     const miles = valor / 1000;
     const texto = Number.isInteger(miles) ? String(miles) : miles.toFixed(1).replace('.', ',');

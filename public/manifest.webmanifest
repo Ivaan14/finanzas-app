@@ -2,8 +2,8 @@
   "name": "Finanzas",
   "short_name": "Finanzas",
   "description": "Finanzas personales privadas: gastos, presupuestos y ahorro.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "/finanzas-app/",
+  "scope": "/finanzas-app/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f6f7f9",
@@ -12,14 +12,13 @@
   "dir": "ltr",
   "categories": ["finance", "productivity"],
   "icons": [
-    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icono-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icono.svg", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "/finanzas-app/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/finanzas-app/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/finanzas-app/icono-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Nuevo movimiento", "url": "/movimientos/nuevo" },
-    { "name": "Movimientos", "url": "/movimientos" },
-    { "name": "Huchas", "url": "/huchas" }
+    { "name": "Nuevo movimiento", "url": "/finanzas-app/movimientos/nuevo/" },
+    { "name": "Movimientos", "url": "/finanzas-app/movimientos/" },
+    { "name": "Huchas", "url": "/finanzas-app/huchas/" }
   ]
 }

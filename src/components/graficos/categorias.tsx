@@ -4,6 +4,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { euros, porcentaje } from '@/lib/formato';
 
+/** `total` en centimos. */
 export type PorcionCategoria = {
   nombre: string;
   color: string;

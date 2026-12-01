@@ -1,16 +1,15 @@
+'use client';
+
 import { Banknote, CreditCard, PiggyBank, Plus, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import type { TipoCuenta } from '@prisma/client';
 
 import { Cabecera } from '@/components/cabecera';
 import { BotonEnlace } from '@/components/ui/boton';
 import { EstadoVacio } from '@/components/ui/estados';
-import { ETIQUETA_TIPO_CUENTA, listarCuentas } from '@/lib/datos/cuentas';
-import { CERO } from '@/lib/dinero';
+import { useBaseDatos } from '@/lib/almacen/almacen';
+import { ETIQUETA_TIPO_CUENTA, listarCuentas } from '@/lib/almacen/consultas';
+import type { TipoCuenta } from '@/lib/almacen/tipos';
 import { euros } from '@/lib/formato';
-
-export const metadata = { title: 'Cuentas · Finanzas' };
-export const dynamic = 'force-dynamic';
 
 const ICONO: Record<TipoCuenta, typeof Wallet> = {
   CORRIENTE: Wallet,
@@ -19,11 +18,10 @@ const ICONO: Record<TipoCuenta, typeof Wallet> = {
   EFECTIVO: Banknote,
 };
 
-export default async function PaginaCuentas() {
-  const cuentas = await listarCuentas();
-  const total = cuentas
-    .filter((c) => c.activa)
-    .reduce((acc, c) => acc.plus(c.saldo), CERO);
+export default function PaginaCuentas() {
+  const base = useBaseDatos();
+  const cuentas = listarCuentas(base);
+  const total = cuentas.filter((c) => c.activa).reduce((acc, c) => acc + c.saldo, 0);
 
   return (
     <>
@@ -31,7 +29,7 @@ export default async function PaginaCuentas() {
         titulo="Cuentas"
         subtitulo={`${cuentas.length} cuenta${cuentas.length === 1 ? '' : 's'}`}
         accion={
-          <BotonEnlace href="/cuentas/nueva" tamano="sm" aria-label="Nueva cuenta">
+          <BotonEnlace href="/cuentas/nueva" tamano="sm">
             <Plus className="h-4 w-4" aria-hidden />
             Nueva
           </BotonEnlace>
@@ -59,11 +57,10 @@ export default async function PaginaCuentas() {
             <ul className="flex flex-col gap-2.5">
               {cuentas.map((cuenta) => {
                 const Icono = ICONO[cuenta.tipo];
-                const negativo = cuenta.saldo.isNegative();
                 return (
                   <li key={cuenta.id}>
                     <Link
-                      href={`/cuentas/${cuenta.id}`}
+                      href={`/cuentas/editar?id=${cuenta.id}`}
                       className="tarjeta flex items-center gap-3 p-3.5 transition-colors hover:bg-[var(--color-panel-suave)]"
                     >
                       <span
@@ -81,19 +78,13 @@ export default async function PaginaCuentas() {
                               inactiva
                             </span>
                           ) : null}
-                          {cuenta.esDefectoPago ? (
-                            <span className="shrink-0 rounded-full bg-[var(--color-marca-suave)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-marca)]">
-                              webhook
-                            </span>
-                          ) : null}
                         </span>
                         <span className="block truncate text-xs text-[var(--color-texto-suave)]">
                           {ETIQUETA_TIPO_CUENTA[cuenta.tipo]}
-                          {cuenta.aliasTarjeta ? ` · ${cuenta.aliasTarjeta}` : ''}
                         </span>
                       </span>
                       <span
-                        className={`cifras shrink-0 font-semibold ${negativo ? 'text-[var(--color-gasto)]' : ''}`}
+                        className={`cifras shrink-0 font-semibold ${cuenta.saldo < 0 ? 'text-[var(--color-gasto)]' : ''}`}
                       >
                         {euros(cuenta.saldo)}
                       </span>

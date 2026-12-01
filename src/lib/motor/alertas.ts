@@ -1,19 +1,15 @@
-import 'server-only';
-
-import { Prisma } from '@prisma/client';
-
-import { CERO } from '@/lib/dinero';
 import { anioMes, porcentajeMesTranscurrido, rangoMes } from '@/lib/fechas';
-import { prisma } from '@/lib/prisma';
+import { categoriaPorId } from '@/lib/almacen/consultas';
+import type { BaseDatos } from '@/lib/almacen/tipos';
 
 export type AlertaRitmo = {
   categoriaId: string;
   categoria: string;
   color: string;
   icono: string;
-  presupuesto: Prisma.Decimal;
-  gastado: Prisma.Decimal;
-  restante: Prisma.Decimal;
+  presupuesto: number;
+  gastado: number;
+  restante: number;
   porcentajeGastado: number;
   porcentajeMes: number;
   excedido: boolean;
@@ -25,8 +21,8 @@ export type ResumenPresupuestos = {
   alertas: AlertaRitmo[];
   todos: AlertaRitmo[];
   porcentajeMes: number;
-  totalPresupuestado: Prisma.Decimal;
-  totalGastado: Prisma.Decimal;
+  totalPresupuestado: number;
+  totalGastado: number;
 };
 
 /**
@@ -34,59 +30,58 @@ export type ResumenPresupuestos = {
  * el % consumido supera al % de mes transcurrido mas el margen (20 puntos
  * por defecto): el dia 15 de un mes de 30, mas de un 70 % consumido.
  */
-export async function revisarPresupuestos(
+export function revisarPresupuestos(
+  base: BaseDatos,
   referencia: Date = new Date(),
-): Promise<ResumenPresupuestos> {
+): ResumenPresupuestos {
   const { anio, mes } = anioMes(referencia);
   const { desde, hasta } = rangoMes(anio, mes);
   const porcentajeMes = porcentajeMesTranscurrido(referencia);
+  const margen = base.ajustes.margenAlertaRitmo;
 
-  const [presupuestos, ajustes, gastos] = await Promise.all([
-    prisma.presupuesto.findMany({
-      where: { activo: true },
-      include: { categoria: { select: { id: true, nombre: true, color: true, icono: true } } },
-    }),
-    prisma.ajustes.findUnique({ where: { id: 1 } }),
-    prisma.movimiento.groupBy({
-      by: ['categoriaId'],
-      where: { tipo: 'GASTO', fecha: { gte: desde, lt: hasta } },
-      _sum: { importe: true },
-    }),
-  ]);
+  const gastado = new Map<string, number>();
+  for (const movimiento of base.movimientos) {
+    if (movimiento.tipo !== 'GASTO' || !movimiento.categoriaId) continue;
+    const momento = new Date(movimiento.fecha).getTime();
+    if (momento < desde.getTime() || momento >= hasta.getTime()) continue;
+    gastado.set(
+      movimiento.categoriaId,
+      (gastado.get(movimiento.categoriaId) ?? 0) + movimiento.importe,
+    );
+  }
 
-  const margen = ajustes?.margenAlertaRitmo ?? 20;
-  const gastadoPorCategoria = new Map(
-    gastos.map((g) => [g.categoriaId ?? '', g._sum.importe ?? CERO]),
-  );
+  const todos = base.presupuestos
+    .filter((presupuesto) => presupuesto.activo)
+    .map((presupuesto): AlertaRitmo | null => {
+      const categoria = categoriaPorId(base, presupuesto.categoriaId);
+      if (!categoria) return null;
 
-  const todos = presupuestos
-    .map((presupuesto): AlertaRitmo => {
-      const gastado = gastadoPorCategoria.get(presupuesto.categoriaId) ?? CERO;
-      const porcentajeGastado = presupuesto.importeMensual.isZero()
-        ? 0
-        : gastado.dividedBy(presupuesto.importeMensual).times(100).toNumber();
+      const consumido = gastado.get(presupuesto.categoriaId) ?? 0;
+      const porcentajeGastado =
+        presupuesto.importeMensual === 0 ? 0 : (consumido / presupuesto.importeMensual) * 100;
 
       return {
         categoriaId: presupuesto.categoriaId,
-        categoria: presupuesto.categoria.nombre,
-        color: presupuesto.categoria.color,
-        icono: presupuesto.categoria.icono,
+        categoria: categoria.nombre,
+        color: categoria.color,
+        icono: categoria.icono,
         presupuesto: presupuesto.importeMensual,
-        gastado,
-        restante: Prisma.Decimal.max(CERO, presupuesto.importeMensual.minus(gastado)),
+        gastado: consumido,
+        restante: Math.max(0, presupuesto.importeMensual - consumido),
         porcentajeGastado,
         porcentajeMes,
-        excedido: gastado.greaterThan(presupuesto.importeMensual),
+        excedido: consumido > presupuesto.importeMensual,
         desvio: porcentajeGastado - porcentajeMes,
       };
     })
+    .filter((fila): fila is AlertaRitmo => fila !== null)
     .sort((a, b) => b.desvio - a.desvio);
 
   return {
-    alertas: todos.filter((p) => p.porcentajeGastado > porcentajeMes + margen),
+    alertas: todos.filter((fila) => fila.porcentajeGastado > porcentajeMes + margen),
     todos,
     porcentajeMes,
-    totalPresupuestado: todos.reduce<Prisma.Decimal>((acc, p) => acc.plus(p.presupuesto), CERO),
-    totalGastado: todos.reduce<Prisma.Decimal>((acc, p) => acc.plus(p.gastado), CERO),
+    totalPresupuestado: todos.reduce((acc, fila) => acc + fila.presupuesto, 0),
+    totalGastado: todos.reduce((acc, fila) => acc + fila.gastado, 0),
   };
 }

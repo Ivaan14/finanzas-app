@@ -1,25 +1,25 @@
+'use client';
+
 import { LayoutGrid } from 'lucide-react';
 
 import { Cabecera } from '@/components/cabecera';
 import { BotonEnlace } from '@/components/ui/boton';
 import { EstadoVacio } from '@/components/ui/estados';
-import { datosPanel } from '@/lib/datos/panel';
+import { useBaseDatos } from '@/lib/almacen/almacen';
 import { capitalizar, fechaLarga } from '@/lib/formato';
 
 import { Panel } from './panel';
 
-export const metadata = { title: 'Panel · Finanzas' };
-export const dynamic = 'force-dynamic';
-
-export default async function PaginaPanel() {
-  const datos = await datosPanel();
+export default function PaginaPanel() {
+  const base = useBaseDatos();
+  const hayDatos = base.cuentas.length > 0 || base.movimientos.length > 0;
 
   return (
     <>
       <Cabecera titulo="Panel" subtitulo={capitalizar(fechaLarga(new Date()))} />
 
-      {datos.hayDatos ? (
-        <Panel datos={datos} />
+      {hayDatos ? (
+        <Panel base={base} />
       ) : (
         <div className="px-4 py-4">
           <EstadoVacio
