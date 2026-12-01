@@ -40,11 +40,28 @@ GitHub, ni en un servidor, ni en mi ordenador. Eso tiene dos consecuencias:
 Por eso **Ajustes → Descargar copia** guarda un fichero `.json` con todo. Hazlo de vez
 en cuando. Para recuperarlo, **Restaurar**.
 
-## Qué no hace
+## Apuntar los pagos del móvil solos
 
-No registra los pagos de Apple Pay automáticamente. Eso necesita un servidor
-escuchando, y esta versión no tiene servidor. Los gastos se meten a mano (diez
-segundos) o se cargan del CSV del banco.
+Una automatización de **Atajos** abre la app con los datos del pago y el gasto queda
+registrado, categorizado y con su redondeo. Los pasos están en **Ajustes → Pagos
+automáticos**, con el enlace listo para copiar:
+
+```
+https://ivaan14.github.io/finanzas-app/anadir/?comercio=COMERCIO&importe=IMPORTE&id=PAGO
+```
+
+En Atajos, `COMERCIO`, `IMPORTE` y `PAGO` se sustituyen por las variables mágicas del
+disparador «Al pagar con Cartera». El parámetro `id` evita duplicados si la página se
+recarga.
+
+Dos límites, por no haber servidor:
+
+- **Safari se abre un segundo** en cada pago. No puede ocurrir en segundo plano.
+- **Úsala desde Safari, no desde el icono de la pantalla de inicio.** iOS le da a una
+  app instalada un almacén separado del de Safari, y el Atajo abre Safari: los datos
+  acabarían en dos sitios distintos.
+
+También puedes cargar el extracto del banco en **Ajustes → Importar CSV**.
 
 ## Stack
 

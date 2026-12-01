@@ -116,6 +116,8 @@ export type ObjetivoAhorroMensual = {
 export type Ajustes = {
   redondeoActivo: boolean;
   huchaPrincipalId: string | null;
+  /** Cuenta a la que van los pagos que llegan desde el Atajo del iPhone. */
+  cuentaPagosId: string | null;
   /** Centimos: por debajo de esto, un gasto cuenta como hormiga. */
   umbralHormiga: number;
   minRepeticionesHormiga: number;
@@ -143,6 +145,7 @@ export const VERSION_DATOS = 1;
 export const AJUSTES_POR_DEFECTO: Ajustes = {
   redondeoActivo: false,
   huchaPrincipalId: null,
+  cuentaPagosId: null,
   umbralHormiga: 1000,
   minRepeticionesHormiga: 4,
   margenAlertaRitmo: 20,

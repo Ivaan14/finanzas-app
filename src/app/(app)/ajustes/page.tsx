@@ -27,6 +27,7 @@ import { cargarDatosDemo } from '@/lib/almacen/demo';
 import { aTextoImporte, parsearImporte } from '@/lib/dinero';
 import type { BaseDatos } from '@/lib/almacen/tipos';
 
+import { GuiaAtajo } from './guia-atajo';
 import { GuiaInstalar } from './guia-instalar';
 
 const ENLACES = [
@@ -78,6 +79,7 @@ export default function PaginaAjustes() {
     guardarAjustes({
       redondeoActivo: datos.get('redondeoActivo') === 'on',
       huchaPrincipalId: String(datos.get('huchaPrincipalId') ?? '') || null,
+      cuentaPagosId: String(datos.get('cuentaPagosId') ?? '') || null,
       umbralHormiga: umbral,
       minRepeticionesHormiga: Number(datos.get('minRepeticionesHormiga') ?? 4) || 4,
       margenAlertaRitmo: Number(datos.get('margenAlertaRitmo') ?? 20) || 20,
@@ -133,6 +135,16 @@ export default function PaginaAjustes() {
 
             <div className="tarjeta flex flex-col gap-4 p-4">
               <CampoSelect
+                nombre="cuentaPagosId"
+                etiqueta="Cuenta de los pagos del móvil"
+                opciones={base.cuentas
+                  .filter((cuenta) => cuenta.activa)
+                  .map((cuenta) => ({ valor: cuenta.id, etiqueta: cuenta.nombre }))}
+                valorInicial={base.ajustes.cuentaPagosId ?? ''}
+                vacio="La primera cuenta corriente"
+                ayuda="Donde se apuntan los gastos que llegan desde el Atajo del iPhone."
+              />
+              <CampoSelect
                 nombre="huchaPrincipalId"
                 etiqueta="Hucha principal"
                 opciones={base.huchas
@@ -169,6 +181,11 @@ export default function PaginaAjustes() {
 
             <Boton type="submit">Guardar ajustes</Boton>
           </form>
+        </section>
+
+        <section>
+          <TituloSeccion>Pagos automáticos</TituloSeccion>
+          <GuiaAtajo />
         </section>
 
         <section>
