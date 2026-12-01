@@ -2,6 +2,7 @@
 
 import { LayoutGrid } from 'lucide-react';
 
+import { AvisoAlmacen } from '@/components/aviso-almacen';
 import { Cabecera } from '@/components/cabecera';
 import { BotonEnlace } from '@/components/ui/boton';
 import { EstadoVacio } from '@/components/ui/estados';
@@ -17,6 +18,10 @@ export default function PaginaPanel() {
   return (
     <>
       <Cabecera titulo="Panel" subtitulo={capitalizar(fechaLarga(new Date()))} />
+
+      <div className="px-4 pt-4 empty:hidden">
+        <AvisoAlmacen />
+      </div>
 
       {hayDatos ? (
         <Panel base={base} />

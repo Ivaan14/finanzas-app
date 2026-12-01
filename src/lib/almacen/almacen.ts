@@ -13,6 +13,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { BASE_VACIA, accesosRapidosPorDefecto, baseInicial } from './base';
+import { contarVisita } from './diagnostico';
 import { VERSION_DATOS, type BaseDatos } from './tipos';
 
 const CLAVE = 'finanzas:datos:v1';
@@ -92,6 +93,7 @@ export function inicializar(): void {
 
   estado = base;
   cargado = true;
+  contarVisita();
 
   // Pide al navegador que no borre estos datos para hacer sitio.
   if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
