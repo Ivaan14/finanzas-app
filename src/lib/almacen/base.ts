@@ -3,6 +3,7 @@ import { normalizarTexto } from '@/lib/texto';
 import {
   AJUSTES_POR_DEFECTO,
   VERSION_DATOS,
+  type AccesoRapido,
   type BaseDatos,
   type Categoria,
   type ReglaCategoria,
@@ -68,6 +69,27 @@ export function reglasPorDefecto(categorias: Categoria[]): ReglaCategoria[] {
   return reglas;
 }
 
+/** Gastos de todos los dias, para apuntarlos de un toque. */
+const ACCESOS_RAPIDOS: { emoji: string; nombre: string; euros: number; categoria: string }[] = [
+  { emoji: '☕', nombre: 'Café', euros: 1.6, categoria: 'Ocio' },
+  { emoji: '🍽️', nombre: 'Menú del día', euros: 13, categoria: 'Ocio' },
+  { emoji: '🛒', nombre: 'Compra', euros: 35, categoria: 'Supermercado' },
+  { emoji: '⛽', nombre: 'Gasolina', euros: 45, categoria: 'Transporte' },
+  { emoji: '🚇', nombre: 'Metro / bus', euros: 1.5, categoria: 'Transporte' },
+];
+
+export function accesosRapidosPorDefecto(categorias: Categoria[]): AccesoRapido[] {
+  const porNombre = new Map(categorias.map((c) => [c.nombreNorm, c]));
+  return ACCESOS_RAPIDOS.map((acceso, indice) => ({
+    id: nuevoId(),
+    emoji: acceso.emoji,
+    nombre: acceso.nombre,
+    importe: Math.round(acceso.euros * 100),
+    categoriaId: porNombre.get(normalizarTexto(acceso.categoria))?.id ?? null,
+    orden: indice,
+  }));
+}
+
 /** Base recien estrenada: categorias y reglas, nada mas. */
 export function baseInicial(): BaseDatos {
   const categorias = categoriasPorDefecto();
@@ -77,6 +99,7 @@ export function baseInicial(): BaseDatos {
     categorias,
     movimientos: [],
     reglas: reglasPorDefecto(categorias),
+    accesosRapidos: accesosRapidosPorDefecto(categorias),
     presupuestos: [],
     recurrentes: [],
     huchas: [],
@@ -97,6 +120,7 @@ export const BASE_VACIA: BaseDatos = {
   recurrentes: [],
   huchas: [],
   objetivos: [],
+  accesosRapidos: [],
   ajustes: { ...AJUSTES_POR_DEFECTO },
   actualizadoEn: '',
 };

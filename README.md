@@ -15,6 +15,11 @@ datos en la nube.
 - **Redondeo al euro superior** hacia la hucha principal (3,40 € → 0,60 € a la hucha).
 - **Huchas** con meta, fecha objetivo y aportación mensual sugerida.
 - **Alertas de ritmo**: avisa si consumes el presupuesto más rápido que el mes.
+- **Gasto en 1 toque**: botones con tus gastos de siempre (café, menú, metro). Un toque y queda apuntado.
+- **Proyección de fin de mes**: a tu ritmo actual, cuánto habrás gastado el día 31.
+- **Mapa de calor** del mes: qué días se te va la mano.
+- **Dónde gastas más**: total, visitas y ticket medio por comercio.
+- **Racha** de días seguidos sin pasarte del margen diario.
 - **Gastos hormiga y suscripciones** con el impacto anualizado.
 - **Importar CSV** del banco con mapeo de columnas y detección de duplicados.
 - **Instalable** en la pantalla de inicio del iPhone.

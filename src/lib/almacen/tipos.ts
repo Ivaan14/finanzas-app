@@ -113,6 +113,17 @@ export type ObjetivoAhorroMensual = {
   esDemo: boolean;
 };
 
+/** Boton del "gasto en 1 toque": un gasto habitual con importe fijo. */
+export type AccesoRapido = {
+  id: string;
+  emoji: string;
+  nombre: string;
+  /** Centimos. */
+  importe: number;
+  categoriaId: string | null;
+  orden: number;
+};
+
 export type Ajustes = {
   redondeoActivo: boolean;
   huchaPrincipalId: string | null;
@@ -136,6 +147,7 @@ export type BaseDatos = {
   recurrentes: GastoRecurrente[];
   huchas: Hucha[];
   objetivos: ObjetivoAhorroMensual[];
+  accesosRapidos: AccesoRapido[];
   ajustes: Ajustes;
   actualizadoEn: string;
 };

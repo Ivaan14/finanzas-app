@@ -11,6 +11,7 @@ import {
   Target,
   Trash2,
   Upload,
+  Zap,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
@@ -54,6 +55,12 @@ const ENLACES = [
     titulo: 'Importar CSV',
     detalle: 'Cargar el extracto del banco',
     Icono: FileSpreadsheet,
+  },
+  {
+    href: '/ajustes/rapidos',
+    titulo: 'Gasto en 1 toque',
+    detalle: 'Botones para tus gastos de siempre',
+    Icono: Zap,
   },
   { href: '/huchas', titulo: 'Huchas', detalle: 'Metas de ahorro', Icono: PiggyBank },
 ] as const;
