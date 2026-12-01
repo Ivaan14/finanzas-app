@@ -28,6 +28,7 @@ import { cargarDatosDemo } from '@/lib/almacen/demo';
 import { aTextoImporte, parsearImporte } from '@/lib/dinero';
 import type { BaseDatos } from '@/lib/almacen/tipos';
 
+import { SelectorTema } from '@/components/selector-tema';
 import { anotarCopia } from '@/lib/almacen/diagnostico';
 
 import { EstadoAlmacenamiento } from './estado-almacen';
@@ -131,6 +132,11 @@ export default function PaginaAjustes() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section>
+          <TituloSeccion>Aspecto</TituloSeccion>
+          <SelectorTema />
         </section>
 
         <section>
@@ -260,7 +266,7 @@ function CopiaSeguridad({ base }: { base: BaseDatos }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="rounded-xl bg-amber-50 px-3.5 py-3 text-[13px] text-amber-900">
+      <p className="rounded-xl bg-[var(--color-aviso-fondo)] px-3.5 py-3 text-[13px] text-[var(--color-aviso-texto)]">
         Tus datos viven solo en este dispositivo. Si borras los datos del navegador, se pierden.
         Descarga una copia de vez en cuando. Ahora mismo guardas {base.movimientos.length}{' '}
         movimientos.

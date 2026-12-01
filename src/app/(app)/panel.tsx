@@ -1,6 +1,18 @@
 'use client';
 
-import { AlertTriangle, Bug, CalendarDays, Flame, Repeat, Store, TrendingUp } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  Bug,
+  CalendarDays,
+  Flame,
+  PiggyBank,
+  Repeat,
+  Store,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import Link from 'next/link';
 
 import { AccesosRapidos } from '@/components/accesos-rapidos';
@@ -64,21 +76,25 @@ export function Panel({ base }: { base: BaseDatos }) {
       {/* Gasto diario seguro: el numero que de verdad usa el dia a dia */}
       <section>
         <div
-          className={`tarjeta p-4 ${gastoDiario.enNumerosRojos ? 'border-amber-300 bg-amber-50' : 'bg-[var(--color-marca)] text-white'}`}
+          className={
+            gastoDiario.enNumerosRojos
+              ? 'tarjeta border-[var(--color-aviso-borde)] bg-[var(--color-aviso-fondo)] p-4'
+              : 'tarjeta-heroe p-4'
+          }
         >
           <p
-            className={`flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide ${gastoDiario.enNumerosRojos ? 'text-amber-800' : 'text-indigo-200'}`}
+            className={`flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide ${gastoDiario.enNumerosRojos ? 'text-[var(--color-aviso-texto)]' : 'text-white/70'}`}
           >
             <CalendarDays className="h-3.5 w-3.5" aria-hidden />
             Gasto diario seguro
           </p>
           <p
-            className={`cifras mt-1 text-[32px] font-bold leading-none ${gastoDiario.enNumerosRojos ? 'text-amber-900' : ''}`}
+            className={`cifras mt-1 text-[32px] font-bold leading-none ${gastoDiario.enNumerosRojos ? 'text-[var(--color-aviso-texto)]' : ''}`}
           >
             {euros(gastoDiario.importeDiario)}
           </p>
           <p
-            className={`mt-1.5 text-xs ${gastoDiario.enNumerosRojos ? 'text-amber-800' : 'text-indigo-200'}`}
+            className={`mt-1.5 text-xs ${gastoDiario.enNumerosRojos ? 'text-[var(--color-aviso-texto)]' : 'text-white/70'}`}
           >
             {gastoDiario.enNumerosRojos
               ? `Cuidado: te faltan ${euros(Math.abs(gastoDiario.disponible))} para cubrir lo que queda del mes.`
@@ -87,7 +103,7 @@ export function Panel({ base }: { base: BaseDatos }) {
 
           {racha.dias > 0 ? (
             <p
-              className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${gastoDiario.enNumerosRojos ? 'bg-amber-100 text-amber-900' : 'bg-white/15'}`}
+              className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${gastoDiario.enNumerosRojos ? 'bg-[var(--color-aviso-fondo)] text-[var(--color-aviso-texto)]' : 'bg-white/15'}`}
             >
               <Flame className="h-3.5 w-3.5" aria-hidden />
               {racha.dias} día{racha.dias === 1 ? '' : 's'} seguidos sin pasarte
@@ -97,7 +113,7 @@ export function Panel({ base }: { base: BaseDatos }) {
           {gastoDiario.recurrentesPendientes > 0 ||
           gastoDiario.ahorroPendiente > 0 ? (
             <p
-              className={`mt-2 border-t pt-2 text-[11px] ${gastoDiario.enNumerosRojos ? 'border-amber-200 text-amber-800' : 'border-white/20 text-indigo-200'}`}
+              className={`mt-2 border-t pt-2 text-[11px] ${gastoDiario.enNumerosRojos ? 'border-[var(--color-aviso-borde)] text-[var(--color-aviso-texto)]' : 'border-white/20 text-white/70'}`}
             >
               Ya reservado: {euros(gastoDiario.recurrentesPendientes)} de recibos pendientes
               {gastoDiario.ahorroPendiente > 0
@@ -115,8 +131,14 @@ export function Panel({ base }: { base: BaseDatos }) {
       <section>
         <TituloSeccion>{capitalizar(mesLargo(anio, mes))}</TituloSeccion>
         <div className="grid grid-cols-2 gap-2.5">
-          <Kpi etiqueta="Balance total" valor={euros(datos.balance)} detalle="Todas las cuentas" />
           <Kpi
+            etiqueta="Balance total"
+            valor={euros(datos.balance)}
+            detalle="Todas las cuentas"
+            icono={<Wallet className="h-3 w-3" aria-hidden />}
+          />
+          <Kpi
+            icono={<PiggyBank className="h-3 w-3" aria-hidden />}
             etiqueta="Tasa de ahorro"
             valor={datos.tasaAhorro === null ? '—' : porcentaje(datos.tasaAhorro)}
             detalle={datos.tasaAhorro === null ? 'Sin ingresos este mes' : 'De lo que entra'}
@@ -128,8 +150,18 @@ export function Panel({ base }: { base: BaseDatos }) {
                   : undefined
             }
           />
-          <Kpi etiqueta="Ingresos" valor={euros(datos.ingresos)} acento="ingreso" />
-          <Kpi etiqueta="Gastos" valor={euros(datos.gastos)} acento="gasto" />
+          <Kpi
+            etiqueta="Ingresos"
+            valor={euros(datos.ingresos)}
+            acento="ingreso"
+            icono={<ArrowUpRight className="h-3 w-3" aria-hidden />}
+          />
+          <Kpi
+            etiqueta="Gastos"
+            valor={euros(datos.gastos)}
+            acento="gasto"
+            icono={<ArrowDownRight className="h-3 w-3" aria-hidden />}
+          />
         </div>
       </section>
 
@@ -199,14 +231,14 @@ export function Panel({ base }: { base: BaseDatos }) {
             {presupuestos.alertas.map((alerta) => (
               <li
                 key={alerta.categoriaId}
-                className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5"
+                className="rounded-2xl border border-[var(--color-aviso-borde)] bg-[var(--color-aviso-fondo)] p-3.5"
               >
                 <div className="mb-1.5 flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--color-aviso)]" aria-hidden />
-                  <span className="flex-1 text-sm font-semibold text-amber-900">
+                  <span className="flex-1 text-sm font-semibold text-[var(--color-aviso-texto)]">
                     {alerta.categoria}
                   </span>
-                  <span className="cifras text-sm font-semibold text-amber-900">
+                  <span className="cifras text-sm font-semibold text-[var(--color-aviso-texto)]">
                     {euros(alerta.gastado)} / {euros(alerta.presupuesto)}
                   </span>
                 </div>
@@ -216,7 +248,7 @@ export function Panel({ base }: { base: BaseDatos }) {
                   alto="h-2"
                   etiqueta={`Presupuesto de ${alerta.categoria}`}
                 />
-                <p className="mt-1.5 text-[11px] text-amber-800">
+                <p className="mt-1.5 text-[11px] text-[var(--color-aviso-texto)]">
                   {porcentajeDesdePuntos(alerta.porcentajeGastado)} consumido con solo{' '}
                   {porcentajeDesdePuntos(alerta.porcentajeMes)} de mes transcurrido.
                 </p>
@@ -328,7 +360,7 @@ export function Panel({ base }: { base: BaseDatos }) {
               <li key={gasto.comercio} className="flex items-center gap-3 px-3.5 py-3">
                 <span
                   aria-hidden
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-[var(--color-aviso)]"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-aviso-fondo)] text-[var(--color-aviso)]"
                 >
                   <Bug className="h-4 w-4" />
                 </span>

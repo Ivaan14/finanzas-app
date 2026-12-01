@@ -22,7 +22,7 @@ function Tarjetita({
   if (!active || !porcion) return null;
 
   return (
-    <div className="rounded-xl border border-[var(--color-borde)] bg-white px-3 py-2 shadow-lg">
+    <div className="tarjeta px-3 py-2 shadow-[var(--sombra-elevada)]">
       <p className="flex items-center gap-1.5 text-xs font-semibold">
         <span
           aria-hidden
@@ -58,7 +58,7 @@ export function GraficoCategorias({ datos }: { datos: PorcionCategoria[] }) {
             innerRadius="62%"
             outerRadius="92%"
             paddingAngle={2}
-            stroke="#ffffff"
+            stroke="var(--color-panel)"
             strokeWidth={2}
             startAngle={90}
             endAngle={-270}

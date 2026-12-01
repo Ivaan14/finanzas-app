@@ -55,10 +55,10 @@ export function EstadoError({
   accion?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-8 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--color-error-borde)] bg-[var(--color-error-fondo)] px-6 py-8 text-center">
       <AlertTriangle className="h-5 w-5 text-[var(--color-gasto)]" aria-hidden />
-      <p className="font-semibold text-rose-900">{titulo}</p>
-      {descripcion ? <p className="max-w-xs text-sm text-rose-800">{descripcion}</p> : null}
+      <p className="font-semibold text-[var(--color-error-texto)]">{titulo}</p>
+      {descripcion ? <p className="max-w-xs text-sm text-[var(--color-error-texto)]">{descripcion}</p> : null}
       {accion ? <div className="mt-3">{accion}</div> : null}
     </div>
   );
@@ -66,7 +66,7 @@ export function EstadoError({
 
 export function MensajeError({ children }: { children: React.ReactNode }) {
   return (
-    <p role="alert" className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
+    <p role="alert" className="rounded-xl bg-[var(--color-error-fondo)] px-3.5 py-2.5 text-sm text-[var(--color-error-texto)]">
       {children}
     </p>
   );
@@ -74,7 +74,7 @@ export function MensajeError({ children }: { children: React.ReactNode }) {
 
 export function MensajeExito({ children }: { children: React.ReactNode }) {
   return (
-    <p role="status" className="rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
+    <p role="status" className="rounded-xl bg-[var(--color-exito-fondo)] px-3.5 py-2.5 text-sm text-[var(--color-exito-texto)]">
       {children}
     </p>
   );

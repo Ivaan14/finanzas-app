@@ -151,7 +151,7 @@ function Contenido() {
 
       <div className="flex flex-col gap-4 px-4 py-6">
         <div className="tarjeta flex flex-col items-center gap-3 px-6 py-8 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-[var(--color-ingreso)]">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-exito-fondo)] text-[var(--color-ingreso)]">
             <Check className="h-6 w-6" aria-hidden />
           </span>
 

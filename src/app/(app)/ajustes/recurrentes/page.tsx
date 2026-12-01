@@ -132,7 +132,7 @@ export default function PaginaRecurrentes() {
                     onClick={() => alternarRecurrente(recurrente.id, !recurrente.activo)}
                     className={cx(
                       'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-                      recurrente.activo ? 'bg-[var(--color-marca)]' : 'bg-slate-300',
+                      recurrente.activo ? 'bg-[var(--color-marca)]' : 'bg-[var(--color-borde-fuerte)]',
                     )}
                   >
                     <span
@@ -152,7 +152,7 @@ export default function PaginaRecurrentes() {
                         borrarRecurrente(recurrente.id);
                       }
                     }}
-                    className="shrink-0 rounded-lg p-1.5 text-[var(--color-texto-suave)] hover:bg-rose-50 hover:text-[var(--color-gasto)]"
+                    className="shrink-0 rounded-lg p-1.5 text-[var(--color-texto-suave)] hover:bg-[var(--color-error-fondo)] hover:text-[var(--color-gasto)]"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </button>
@@ -165,7 +165,7 @@ export default function PaginaRecurrentes() {
         <section>
           <TituloSeccion>Añadir recurrente</TituloSeccion>
           {cuentas.length === 0 ? (
-            <p className="rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-amber-800">
+            <p className="rounded-xl bg-[var(--color-aviso-fondo)] px-3.5 py-3 text-sm text-[var(--color-aviso-texto)]">
               Crea una cuenta antes de programar recurrentes.
             </p>
           ) : (

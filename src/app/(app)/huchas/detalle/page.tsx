@@ -102,7 +102,7 @@ function Contenido() {
               }}
             />
           ) : (
-            <p className="rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-amber-800">
+            <p className="rounded-xl bg-[var(--color-aviso-fondo)] px-3.5 py-3 text-sm text-[var(--color-aviso-texto)]">
               Asigna una cuenta a la hucha para poder aportar o retirar dinero.
             </p>
           )}
