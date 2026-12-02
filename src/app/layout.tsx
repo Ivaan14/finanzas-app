@@ -38,7 +38,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
   // Deja hueco bajo la barra de estado cuando se instala en el iPhone
   viewportFit: 'cover',
   themeColor: [

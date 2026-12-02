@@ -27,7 +27,8 @@ export function GuiaInstalar() {
       </ol>
 
       <p className="mt-3 text-xs text-[var(--color-texto-suave)]">
-        La sesión dura 30 días, así que no te pedirá la contraseña cada vez.
+        Ojo: una app instalada guarda sus datos aparte de Safari. Si usas el Atajo del iPhone,
+        que abre Safari, quédate solo con Safari.
       </p>
     </div>
   );

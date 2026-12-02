@@ -251,12 +251,20 @@ export function calcularRacha(
     return { dias: 0, limiteDiario: 0, hoyEnRiesgo: false, gastoHoy: 0 };
   }
 
-  // Gasto por dia de los ultimos 120 dias, mirando hacia atras.
   const porDia = new Map<string, number>();
+  let primerDia = Number.POSITIVE_INFINITY;
+
   for (const movimiento of base.movimientos) {
     if (movimiento.tipo !== 'GASTO') continue;
-    const clave = inicioDelDia(new Date(movimiento.fecha)).toISOString().slice(0, 10);
-    porDia.set(clave, (porDia.get(clave) ?? 0) + movimiento.importe);
+    const inicio = inicioDelDia(new Date(movimiento.fecha));
+    porDia.set(inicio.toISOString().slice(0, 10), (porDia.get(inicio.toISOString().slice(0, 10)) ?? 0) + movimiento.importe);
+    primerDia = Math.min(primerDia, inicio.getTime());
+  }
+
+  // Sin movimientos no hay racha: los dias vacios de antes de empezar no
+  // son dias de contencion, son dias sin datos.
+  if (!Number.isFinite(primerDia)) {
+    return { dias: 0, limiteDiario, hoyEnRiesgo: false, gastoHoy: 0 };
   }
 
   const clave = (desplazamiento: number) =>
@@ -266,8 +274,10 @@ export function calcularRacha(
 
   let dias = 0;
   for (let atras = 1; atras <= 120; atras++) {
-    const gasto = porDia.get(clave(atras)) ?? 0;
-    if (gasto > limiteDiario) break;
+    const inicio = inicioDelDia(new Date(referencia.getTime() - atras * 86_400_000));
+    // La racha no puede empezar antes del primer gasto registrado.
+    if (inicio.getTime() < primerDia) break;
+    if ((porDia.get(clave(atras)) ?? 0) > limiteDiario) break;
     dias++;
   }
 

@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Flame,
   PiggyBank,
+  Receipt,
   Repeat,
   Store,
   TrendingUp,
@@ -23,7 +24,13 @@ import { GraficoEvolucion } from '@/components/graficos/evolucion';
 import { IconoCategoria } from '@/components/icono-categoria';
 import { Kpi } from '@/components/kpi';
 import { TituloSeccion } from '@/components/ui/tarjeta';
-import { balanceTotal, gastosPorCategoria, totalesMes } from '@/lib/almacen/consultas';
+import {
+  balanceTotal,
+  gastoSinPresupuesto,
+  gastosPorCategoria,
+  tasaAhorroPresentable,
+  totalesMes,
+} from '@/lib/almacen/consultas';
 import type { BaseDatos } from '@/lib/almacen/tipos';
 import { anioMes, rangoMes, ultimosMeses } from '@/lib/fechas';
 import { capitalizar, euros, fecha as formatearFecha, mesCorto, mesLargo, porcentaje, porcentajeDesdePuntos } from '@/lib/formato';
@@ -37,11 +44,15 @@ export function Panel({ base }: { base: BaseDatos }) {
   const { desde, hasta } = rangoMes(anio, mes);
 
   const totales = totalesMes(base, anio, mes);
+  const tasa = tasaAhorroPresentable(base);
+  const sinPresupuesto = gastoSinPresupuesto(base);
   const gastoDiario = calcularGastoDiarioSeguro(base);
   const presupuestos = revisarPresupuestos(base);
   const categorias = gastosPorCategoria(base, desde, hasta);
   const hormiga = detectarGastosHormiga(base);
-  const suscripciones = detectarSuscripciones(base);
+  const recurrentesDetectados = detectarSuscripciones(base);
+  const suscripciones = recurrentesDetectados.filter((fila) => !fila.esRecibo);
+  const recibos = recurrentesDetectados.filter((fila) => fila.esRecibo);
   const proyeccion = proyectarMes(base);
   const racha = calcularRacha(base, gastoDiario.importeDiario);
   const dias = gastoPorDia(base);
@@ -62,13 +73,14 @@ export function Panel({ base }: { base: BaseDatos }) {
     balance: balanceTotal(base),
     ingresos: totales.ingresos,
     gastos: totales.gastos,
-    tasaAhorro: totales.tasaAhorro,
+    tasaAhorro: tasa.valor,
     evolucion,
     // Las graficas trabajan en euros; los textos, en centimos.
     categorias: categorias.map((c) => ({ ...c, total: c.total })),
     totalCategorias,
     hormiga,
     suscripciones,
+    recibos,
   };
 
   return (
@@ -141,7 +153,13 @@ export function Panel({ base }: { base: BaseDatos }) {
             icono={<PiggyBank className="h-3 w-3" aria-hidden />}
             etiqueta="Tasa de ahorro"
             valor={datos.tasaAhorro === null ? '—' : porcentaje(datos.tasaAhorro)}
-            detalle={datos.tasaAhorro === null ? 'Sin ingresos este mes' : 'De lo que entra'}
+            detalle={
+              datos.tasaAhorro === null
+                ? 'Aún no hay ingresos'
+                : tasa.enCurso
+                  ? 'De lo que entra'
+                  : `De ${mesLargo(tasa.mes.anio, tasa.mes.mes).replace(/ de \d+$/, '')}, ya cerrado`
+            }
             acento={
               datos.tasaAhorro !== null && datos.tasaAhorro < 0
                 ? 'gasto'
@@ -382,10 +400,42 @@ export function Panel({ base }: { base: BaseDatos }) {
         </section>
       ) : null}
 
-      {/* Suscripciones */}
+      {/* Recibos fijos: los conoce, solo recordamos el total */}
+      {datos.recibos.length > 0 ? (
+        <section>
+          <TituloSeccion>Recibos fijos</TituloSeccion>
+          <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
+            {datos.recibos.slice(0, 6).map((recibo) => (
+              <li
+                key={`${recibo.comercio}-${recibo.importe}`}
+                className="flex items-center gap-3 px-3.5 py-3"
+              >
+                <span
+                  aria-hidden
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-panel-suave)] text-[var(--color-texto-suave)]"
+                >
+                  <Receipt className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium">{recibo.comercio}</span>
+                  <span className="block truncate text-xs text-[var(--color-texto-suave)]">
+                    {recibo.mesesSeguidos} meses seguidos · último el{' '}
+                    {formatearFecha(recibo.ultimoCobro)}
+                  </span>
+                </span>
+                <span className="cifras shrink-0 text-[15px] font-semibold">
+                  {euros(recibo.importe)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Suscripciones: esto si se puede cancelar */}
       {datos.suscripciones.length > 0 ? (
         <section>
-          <TituloSeccion>Suscripciones detectadas</TituloSeccion>
+          <TituloSeccion>Suscripciones</TituloSeccion>
           <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
             {datos.suscripciones.slice(0, 6).map((suscripcion) => (
               <li
@@ -436,12 +486,19 @@ export function Panel({ base }: { base: BaseDatos }) {
           >
             Presupuestos
           </TituloSeccion>
-          <div className="tarjeta flex items-center gap-3 p-4">
-            <TrendingUp className="h-5 w-5 shrink-0 text-[var(--color-ingreso)]" aria-hidden />
-            <p className="text-sm">
-              Todo dentro de lo previsto: {euros(presupuestos.totalGastado)} de{' '}
-              {euros(presupuestos.totalPresupuestado)}.
+          <div className="tarjeta p-4">
+            <p className="flex items-center gap-3 text-sm">
+              <TrendingUp className="h-5 w-5 shrink-0 text-[var(--color-ingreso)]" aria-hidden />
+              <span>
+                Todo dentro de lo previsto: {euros(presupuestos.totalGastado)} de{' '}
+                {euros(presupuestos.totalPresupuestado)}.
+              </span>
             </p>
+            {sinPresupuesto > 0 ? (
+              <p className="mt-2 border-t border-[var(--color-borde)] pt-2 text-[12px] text-[var(--color-texto-suave)]">
+                Fuera de esa cuenta hay {euros(sinPresupuesto)} en categorías sin presupuesto.
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}

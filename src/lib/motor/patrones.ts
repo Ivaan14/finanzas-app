@@ -1,5 +1,6 @@
 import { repartir } from '@/lib/dinero';
 import { anioMes, enMadrid, inicioDelDia } from '@/lib/fechas';
+import { normalizarTexto } from '@/lib/texto';
 import { categoriaPorId } from '@/lib/almacen/consultas';
 import type { BaseDatos, Movimiento } from '@/lib/almacen/tipos';
 
@@ -19,7 +20,18 @@ export type SuscripcionDetectada = {
   impactoAnual: number;
   ultimoCobro: string;
   categoria: string | null;
+  /**
+   * Un recibo de la casa (alquiler, luz, internet) no es una
+   * suscripcion: no se da de baja un martes porque te apetezca.
+   */
+  esRecibo: boolean;
 };
+
+/**
+ * Categorias cuyos cobros mensuales son recibos de la vida, no
+ * suscripciones de las que uno pueda prescindir.
+ */
+const CATEGORIAS_RECIBO = ['vivienda', 'suministros', 'salud', 'formacion'];
 
 const DIAS_HORMIGA = 30;
 const MESES_SUSCRIPCION = 6;
@@ -139,13 +151,25 @@ export function detectarSuscripciones(
       const media = repartir(total, grupo.cobros.length);
       const ultimo = grupo.cobros.reduce((a, b) => (a.fecha > b.fecha ? a : b));
 
+      const categoria = categoriaPorId(base, ultimo.categoriaId);
+
+      // Tambien es recibo lo que el usuario ya ha declarado como gasto
+      // recurrente: lo conoce, no hace falta descubrirselo.
+      const declarado = base.recurrentes.some(
+        (recurrente) =>
+          recurrente.activo &&
+          normalizarTexto(ultimo.concepto).includes(normalizarTexto(recurrente.nombre)),
+      );
+
       detectadas.push({
         comercio: capitalizarComercio(comercio),
         importe: media,
         mesesSeguidos: mejorRacha,
         impactoAnual: media * 12,
         ultimoCobro: ultimo.fecha,
-        categoria: categoriaPorId(base, ultimo.categoriaId)?.nombre ?? null,
+        categoria: categoria?.nombre ?? null,
+        esRecibo:
+          declarado || (categoria ? CATEGORIAS_RECIBO.includes(categoria.nombreNorm) : false),
       });
     }
   }
