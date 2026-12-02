@@ -3,7 +3,8 @@
 import { CheckCircle2, HardDrive, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { revisarAlmacen, type EstadoAlmacen } from '@/lib/almacen/diagnostico';
+import { pedirPersistencia, revisarAlmacen, type EstadoAlmacen } from '@/lib/almacen/diagnostico';
+import { tamano } from '@/lib/formato-tamano';
 
 function Fila({ etiqueta, valor, bien }: { etiqueta: string; valor: string; bien?: boolean }) {
   return (
@@ -25,7 +26,9 @@ export function EstadoAlmacenamiento() {
   const [estado, setEstado] = useState<EstadoAlmacen | null>(null);
 
   useEffect(() => {
-    void revisarAlmacen().then(setEstado);
+    // Entrar en Ajustes es buen momento para pedir la proteccion: el
+    // navegador la concede con mas facilidad a quien usa la app.
+    void pedirPersistencia().then(() => revisarAlmacen().then(setEstado));
   }, []);
 
   if (!estado) return null;
@@ -40,14 +43,23 @@ export function EstadoAlmacenamiento() {
         />
         <Fila
           etiqueta="Espacio disponible"
-          valor={estado.cuotaMB === null ? 'No lo dice' : `${estado.cuotaMB} MB`}
-          bien={estado.cuotaMB === null ? undefined : estado.cuotaMB >= 50}
+          valor={estado.cuotaBytes === null ? 'No lo dice' : tamano(estado.cuotaBytes)}
+          bien={estado.cuotaBytes === null ? undefined : estado.cuotaBytes >= 50 * 1_048_576}
+        />
+        <Fila
+          etiqueta="Ocupado por la app"
+          valor={estado.usoBytes === null ? 'No lo dice' : tamano(estado.usoBytes)}
         />
         <Fila
           etiqueta="Protegido contra borrado"
           valor={
-            estado.persistente === null ? 'No lo dice' : estado.persistente ? 'Sí' : 'No garantizado'
+            estado.persistente === null
+              ? 'El navegador no lo dice'
+              : estado.persistente
+                ? 'Sí'
+                : 'No garantizado'
           }
+          bien={estado.persistente ?? undefined}
         />
         <Fila etiqueta="Veces que has abierto la app" valor={String(estado.visitas)} />
         <Fila
@@ -67,7 +79,9 @@ export function EstadoAlmacenamiento() {
         <HardDrive className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
         <span>
           Si «Guarda los datos» dice No, o el espacio es muy pequeño, estás en navegación privada:
-          al cerrar la pestaña se borra todo. Ábrela en una pestaña normal de Safari.
+          al cerrar la pestaña se borra todo. Ábrela en una pestaña normal de Safari. Si
+          «Protegido contra borrado» no es Sí, Safari puede limpiar los datos por su cuenta:
+          instalar la app en la pantalla de inicio ayuda a que lo conceda.
         </span>
       </p>
     </div>

@@ -7,6 +7,7 @@ import { inicioDelDia } from '@/lib/fechas';
 import { normalizarComercio, normalizarTexto } from '@/lib/texto';
 
 import { actualizar, instantanea } from './almacen';
+import { pedirPersistencia } from './diagnostico';
 import { nuevoId } from './base';
 import { categorizarPorReglas, cuentaDePagos } from './consultas';
 import type {
@@ -33,6 +34,9 @@ export type DatosCuenta = Omit<Cuenta, 'id' | 'creadaEn' | 'esDemo' | 'orden'>;
 
 export function crearCuenta(datos: DatosCuenta): string {
   const id = nuevoId();
+  // Con la primera cuenta el usuario ya tiene algo que perder: es el
+  // momento de pedirle al navegador que no borre los datos.
+  if (instantanea().cuentas.length === 0) void pedirPersistencia();
   actualizar((base) => ({
     ...base,
     cuentas: [

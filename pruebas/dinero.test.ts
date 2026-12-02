@@ -69,3 +69,13 @@ describe('calcularRedondeo', () => {
     expect(calcularRedondeo(0)).toBe(0);
   });
 });
+
+describe('tamaño legible', () => {
+  it('pasa a GB cuando la cifra se dispara', async () => {
+    const { tamano } = await import('@/lib/formato-tamano');
+    // 549675 MB no se lo lee nadie
+    expect(tamano(549_675 * 1_048_576)).toBe('536,8 GB');
+    expect(tamano(512 * 1_048_576)).toBe('512 MB');
+    expect(tamano(40 * 1024)).toBe('40 KB');
+  });
+});

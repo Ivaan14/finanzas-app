@@ -18,8 +18,10 @@ export type EstadoAlmacen = {
   escribe: boolean;
   /** El navegador promete no borrarlo para hacer sitio. null = no lo dice. */
   persistente: boolean | null;
-  /** Espacio disponible en MB, si el navegador lo cuenta. */
-  cuotaMB: number | null;
+  /** Espacio disponible en bytes, si el navegador lo cuenta. */
+  cuotaBytes: number | null;
+  /** Espacio ya ocupado en bytes. */
+  usoBytes: number | null;
   /** Veces que se ha abierto la app en este navegador. */
   visitas: number;
   /** Días desde la última copia de seguridad descargada. null = ninguna. */
@@ -71,19 +73,28 @@ function diasSinCopia(): number | null {
 
 export async function revisarAlmacen(): Promise<EstadoAlmacen> {
   if (typeof window === 'undefined') {
-    return { escribe: false, persistente: null, cuotaMB: null, visitas: 0, diasSinCopia: null };
+    return {
+      escribe: false,
+      persistente: null,
+      cuotaBytes: null,
+      usoBytes: null,
+      visitas: 0,
+      diasSinCopia: null,
+    };
   }
 
   const escribe = sabeEscribir();
 
   let persistente: boolean | null = null;
-  let cuotaMB: number | null = null;
+  let cuotaBytes: number | null = null;
+  let usoBytes: number | null = null;
 
   try {
     if (navigator.storage?.persisted) persistente = await navigator.storage.persisted();
     if (navigator.storage?.estimate) {
-      const { quota } = await navigator.storage.estimate();
-      if (typeof quota === 'number') cuotaMB = Math.round(quota / 1_048_576);
+      const { quota, usage } = await navigator.storage.estimate();
+      if (typeof quota === 'number') cuotaBytes = quota;
+      if (typeof usage === 'number') usoBytes = usage;
     }
   } catch {
     // Safari antiguo no implementa storage.estimate: nos quedamos sin dato.
@@ -96,7 +107,7 @@ export async function revisarAlmacen(): Promise<EstadoAlmacen> {
     visitas = 0;
   }
 
-  return { escribe, persistente, cuotaMB, visitas, diasSinCopia: diasSinCopia() };
+  return { escribe, persistente, cuotaBytes, usoBytes, visitas, diasSinCopia: diasSinCopia() };
 }
 
 /**
@@ -105,6 +116,22 @@ export async function revisarAlmacen(): Promise<EstadoAlmacen> {
  */
 export function pintaMal(estado: EstadoAlmacen): boolean {
   if (!estado.escribe) return true;
-  if (estado.cuotaMB !== null && estado.cuotaMB < 50) return true;
+  if (estado.cuotaBytes !== null && estado.cuotaBytes < 50 * 1_048_576) return true;
   return false;
+}
+
+/**
+ * Pide al navegador que no borre estos datos para hacer sitio. Conviene
+ * llamarla cuando el usuario ya ha invertido algo (su primera cuenta) o
+ * ha entrado en Ajustes: algunos navegadores lo conceden segun el uso.
+ * Devuelve si quedo concedido.
+ */
+export async function pedirPersistencia(): Promise<boolean | null> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.persist) return null;
+  try {
+    if (navigator.storage.persisted && (await navigator.storage.persisted())) return true;
+    return await navigator.storage.persist();
+  } catch {
+    return null;
+  }
 }
