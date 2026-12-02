@@ -16,38 +16,39 @@ export function RegistrarSW() {
     if (process.env.NODE_ENV !== 'production') return;
 
     const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
-    let primeraVez = true;
 
-    const alCambiar = () => {
-      // La primera activación es la instalación inicial: no molestamos.
-      if (primeraVez) {
-        primeraVez = false;
-        return;
-      }
-      setHayVersionNueva(true);
+    // Se mira ANTES de registrar nada y de forma síncrona: si la página
+    // ya venía gobernada por un service worker, cualquier cambio
+    // posterior es una versión nueva de verdad. Si no había ninguno,
+    // esto es la instalación inicial y no hay nada que anunciar.
+    const habiaControlador = Boolean(navigator.serviceWorker.controller);
+
+    const avisar = () => {
+      if (habiaControlador) setHayVersionNueva(true);
     };
 
     const alRecibir = (evento: MessageEvent) => {
-      if (evento.data?.tipo === 'version-nueva' && !primeraVez) setHayVersionNueva(true);
+      if (evento.data?.tipo === 'version-nueva') avisar();
     };
+
+    let comprobar: (() => void) | null = null;
 
     void navigator.serviceWorker
       .register(`${base}/sw.js`, { scope: `${base}/` })
       .then((registro) => {
-        primeraVez = !navigator.serviceWorker.controller;
         // Mira si hay versión nueva cada vez que se vuelve a la app.
-        const comprobar = () => void registro.update().catch(() => undefined);
+        comprobar = () => void registro.update().catch(() => undefined);
         document.addEventListener('visibilitychange', comprobar);
-        return registro;
       })
       .catch(() => undefined);
 
-    navigator.serviceWorker.addEventListener('controllerchange', alCambiar);
+    navigator.serviceWorker.addEventListener('controllerchange', avisar);
     navigator.serviceWorker.addEventListener('message', alRecibir);
 
     return () => {
-      navigator.serviceWorker.removeEventListener('controllerchange', alCambiar);
+      navigator.serviceWorker.removeEventListener('controllerchange', avisar);
       navigator.serviceWorker.removeEventListener('message', alRecibir);
+      if (comprobar) document.removeEventListener('visibilitychange', comprobar);
     };
   }, []);
 
