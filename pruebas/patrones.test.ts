@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { detectarGastosHormiga, detectarSuscripciones } from '@/lib/motor/patrones';
 
-import { base, dia, iso, movimiento } from './ayudas';
+import { base, categoria, dia, iso, movimiento, recurrente } from './ayudas';
 
 const AJUSTES = { umbralHormiga: 1000, minRepeticionesHormiga: 4 };
 
@@ -91,5 +91,63 @@ describe('suscripciones', () => {
   it('necesita al menos dos meses seguidos', () => {
     const uno = [movimiento({ comercioNorm: 'hbo', importe: 999, fecha: iso(2026, 6, 3) })];
     expect(detectarSuscripciones(base({ movimientos: uno }), dia(2026, 6, 20))).toHaveLength(0);
+  });
+});
+
+describe('recibos frente a suscripciones', () => {
+  it('el alquiler es un recibo, no una suscripción', () => {
+    const vivienda = categoria({ id: 'cv', nombre: 'Vivienda', nombreNorm: 'vivienda' });
+    const alquiler = [4, 5, 6].map((mes) =>
+      movimiento({
+        concepto: 'Alquiler',
+        comercioNorm: 'alquiler',
+        importe: 65000,
+        categoriaId: 'cv',
+        fecha: iso(2026, mes, 1),
+      }),
+    );
+
+    const [fila] = detectarSuscripciones(
+      base({ categorias: [vivienda], movimientos: alquiler }),
+      dia(2026, 6, 20),
+    );
+
+    expect(fila?.esRecibo).toBe(true);
+  });
+
+  it('Netflix sigue siendo una suscripción', () => {
+    const ocio = categoria({ id: 'co', nombre: 'Suscripciones', nombreNorm: 'suscripciones' });
+    const netflix = [4, 5, 6].map((mes) =>
+      movimiento({
+        concepto: 'Netflix',
+        comercioNorm: 'netflix',
+        importe: 1299,
+        categoriaId: 'co',
+        fecha: iso(2026, mes, 7),
+      }),
+    );
+
+    const [fila] = detectarSuscripciones(
+      base({ categorias: [ocio], movimientos: netflix }),
+      dia(2026, 6, 20),
+    );
+
+    expect(fila?.esRecibo).toBe(false);
+  });
+
+  it('lo que ya has declarado como recurrente cuenta como recibo', () => {
+    const gimnasio = [4, 5, 6].map((mes) =>
+      movimiento({ concepto: 'Gimnasio', comercioNorm: 'gimnasio', importe: 3200, fecha: iso(2026, mes, 5) }),
+    );
+
+    const [fila] = detectarSuscripciones(
+      base({
+        movimientos: gimnasio,
+        recurrentes: [recurrente({ nombre: 'Gimnasio', importe: 3200, diaDelMes: 5 })],
+      }),
+      dia(2026, 6, 20),
+    );
+
+    expect(fila?.esRecibo).toBe(true);
   });
 });

@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Flame,
   PiggyBank,
+  Receipt,
   Repeat,
   Store,
   TrendingUp,
@@ -41,7 +42,9 @@ export function Panel({ base }: { base: BaseDatos }) {
   const presupuestos = revisarPresupuestos(base);
   const categorias = gastosPorCategoria(base, desde, hasta);
   const hormiga = detectarGastosHormiga(base);
-  const suscripciones = detectarSuscripciones(base);
+  const recurrentesDetectados = detectarSuscripciones(base);
+  const suscripciones = recurrentesDetectados.filter((fila) => !fila.esRecibo);
+  const recibos = recurrentesDetectados.filter((fila) => fila.esRecibo);
   const proyeccion = proyectarMes(base);
   const racha = calcularRacha(base, gastoDiario.importeDiario);
   const dias = gastoPorDia(base);
@@ -69,6 +72,7 @@ export function Panel({ base }: { base: BaseDatos }) {
     totalCategorias,
     hormiga,
     suscripciones,
+    recibos,
   };
 
   return (
@@ -382,10 +386,42 @@ export function Panel({ base }: { base: BaseDatos }) {
         </section>
       ) : null}
 
-      {/* Suscripciones */}
+      {/* Recibos fijos: los conoce, solo recordamos el total */}
+      {datos.recibos.length > 0 ? (
+        <section>
+          <TituloSeccion>Recibos fijos</TituloSeccion>
+          <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
+            {datos.recibos.slice(0, 6).map((recibo) => (
+              <li
+                key={`${recibo.comercio}-${recibo.importe}`}
+                className="flex items-center gap-3 px-3.5 py-3"
+              >
+                <span
+                  aria-hidden
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-panel-suave)] text-[var(--color-texto-suave)]"
+                >
+                  <Receipt className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium">{recibo.comercio}</span>
+                  <span className="block truncate text-xs text-[var(--color-texto-suave)]">
+                    {recibo.mesesSeguidos} meses seguidos · último el{' '}
+                    {formatearFecha(recibo.ultimoCobro)}
+                  </span>
+                </span>
+                <span className="cifras shrink-0 text-[15px] font-semibold">
+                  {euros(recibo.importe)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Suscripciones: esto si se puede cancelar */}
       {datos.suscripciones.length > 0 ? (
         <section>
-          <TituloSeccion>Suscripciones detectadas</TituloSeccion>
+          <TituloSeccion>Suscripciones</TituloSeccion>
           <ul className="tarjeta divide-y divide-[var(--color-borde)] overflow-hidden">
             {datos.suscripciones.slice(0, 6).map((suscripcion) => (
               <li
