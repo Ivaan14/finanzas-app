@@ -4,7 +4,7 @@
  */
 
 import { fraccion, sumar } from '@/lib/dinero';
-import { finDelDia, inicioDelDia, rangoMes } from '@/lib/fechas';
+import { anioMes, enMadrid, finDelDia, inicioDelDia, rangoMes } from '@/lib/fechas';
 import { normalizarTexto } from '@/lib/texto';
 
 import type {
@@ -259,4 +259,64 @@ export function cuentaDePagos(base: BaseDatos): Cuenta | undefined {
   return (
     activas.find((cuenta) => cuenta.tipo === 'CORRIENTE' || cuenta.tipo === 'TARJETA') ?? activas[0]
   );
+}
+
+export type TasaAhorro = {
+  /** Fracción 0-1, o null si no hay ingresos con los que calcularla. */
+  valor: number | null;
+  /** Qué mes describe el dato. */
+  mes: { anio: number; mes: number };
+  /** true cuando es el mes en curso; false cuando es el anterior ya cerrado. */
+  enCurso: boolean;
+};
+
+/**
+ * Tasa de ahorro que se puede enseñar sin engañar.
+ *
+ * A principio de mes la del mes en curso no significa nada: el día 2, con
+ * la nómina dentro y casi ningún gasto, sale un 95 % que no es verdad.
+ * Hasta el día 10 se enseña la del mes anterior, ya cerrada, diciendo de
+ * qué mes se habla.
+ */
+export function tasaAhorroPresentable(base: BaseDatos, referencia: Date = new Date()): TasaAhorro {
+  const { anio, mes } = anioMes(referencia);
+  const dia = enMadrid(referencia).getDate();
+
+  if (dia >= 10) {
+    return { valor: totalesMes(base, anio, mes).tasaAhorro, mes: { anio, mes }, enCurso: true };
+  }
+
+  const anterior = mes === 1 ? { anio: anio - 1, mes: 12 } : { anio, mes: mes - 1 };
+  const cerrado = totalesMes(base, anterior.anio, anterior.mes);
+
+  // Si del mes pasado no hay nada, mejor el dato flojo de este que ninguno.
+  if (cerrado.tasaAhorro === null) {
+    return { valor: totalesMes(base, anio, mes).tasaAhorro, mes: { anio, mes }, enCurso: true };
+  }
+
+  return { valor: cerrado.tasaAhorro, mes: anterior, enCurso: false };
+}
+
+/**
+ * Gasto del mes que cae en categorías sin presupuesto. Sin esto, la
+ * tarjeta de presupuestos dice "0 € de 735 €" mientras hay 650 € gastados
+ * en categorías que nadie limitó.
+ */
+export function gastoSinPresupuesto(base: BaseDatos, referencia: Date = new Date()): number {
+  const { anio, mes } = anioMes(referencia);
+  const { desde, hasta } = rangoMes(anio, mes);
+  const conPresupuesto = new Set(
+    base.presupuestos.filter((p) => p.activo).map((p) => p.categoriaId),
+  );
+
+  let total = 0;
+  for (const movimiento of base.movimientos) {
+    if (movimiento.tipo !== 'GASTO') continue;
+    const momento = new Date(movimiento.fecha).getTime();
+    if (momento < desde.getTime() || momento >= hasta.getTime()) continue;
+    if (movimiento.categoriaId && conPresupuesto.has(movimiento.categoriaId)) continue;
+    total += movimiento.importe;
+  }
+
+  return total;
 }
